@@ -1,0 +1,64 @@
+.history-sidebar {
+  position: fixed;
+  top: 63px; /* Match the header height */
+  left: -350px; /* Increased width to 350px */
+  width: 350px; /* Increased width to 350px */
+  height: calc(100% - 63px); /* Full height minus header height */
+  background-color: #ffffff;
+  border-right: 1px solid #e0e0e0;
+  transition: left 0.3s ease;
+  z-index: 99; /* Below header z-index */
+  display: flex;
+  flex-direction: column;
+  box-shadow: none; /* Removed shadow */
+}
+
+.history-sidebar.visible {
+  left: 0;
+}
+
+.history-content {
+  padding: 20px;
+  flex-grow: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  overflow-y: auto;
+  width: 100%;
+}
+
+.history-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.history-item {
+  padding: 12px 15px;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+  font-size: 0.95rem;
+  color: #444;
+  line-height: 1.4;
+  height: 45px;
+  background-color: #f7f7f7;
+  width: 100%;
+}
+
+.history-item:hover {
+  background-color: #f0f0f0;
+}
+
+@media (max-width: 768px) {
+  .history-sidebar {
+    width: 100%;
+    left: -100%;
+    top: 63px;
+    height: calc(50% - 63px); /* Match the height of left panel in mobile view */
+  }
+} 
