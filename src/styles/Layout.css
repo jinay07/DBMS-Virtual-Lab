@@ -1,0 +1,40 @@
+.layout {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100vh;
+  overflow: hidden;
+  position: relative;
+}
+
+.panels-container {
+  display: flex;
+  flex: 1;
+  overflow: hidden;
+  transition: transform 0.3s ease;
+  position: relative;
+  z-index: 1;
+  height: calc(100vh - 63px); /* Subtract header height */
+}
+
+/* Remove the overlay */
+.sidebar-overlay {
+  position: fixed;
+  top: 63px; /* Below header */
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background-color: transparent; /* Make it transparent instead of dark */
+  z-index: 90;
+  display: none;
+}
+
+.sidebar-visible .sidebar-overlay {
+  display: block;
+}
+
+@media (max-width: 768px) {
+  .panels-container {
+    flex-direction: column;
+  }
+} 

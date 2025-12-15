@@ -1,0 +1,67 @@
+.migration-section-editor-wrapper {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  background: #f8f8f8;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.1);
+  border-radius: 4px;
+  overflow: hidden;
+  position: relative;
+}
+
+.editor-header {
+  height: 15px;
+  background-color: #f8f8f8;
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  transition: border-bottom 0.2s ease;
+}
+
+.editor-header.scrolled {
+  border-bottom: 2px solid #eeeeee;
+}
+
+.editor-footer {
+  height: 15px;
+  background-color: #f8f8f8;
+  z-index: 10;
+}
+
+/* Editor background & gutter */
+.migration-section-editor-wrapper .monaco-editor .monaco-editor-background,
+.migration-section-editor-wrapper .monaco-editor .margin {
+  background-color: #f8f8f8 !important;
+}
+
+/* Increase line highlight border width */
+.migration-section-editor-wrapper .monaco-editor .view-overlays .current-line,
+.migration-section-editor-wrapper .monaco-editor .margin-view-overlays .current-line-margin {
+  border: 3px solid #eeeeee !important;
+}
+
+/* Custom cursor styling */
+.migration-section-editor-wrapper .monaco-editor .cursor {
+  background-color: #000000 !important;
+  width: 2px !important;
+}
+
+/* Custom scrollbar styling - narrower width */
+.migration-section-editor-wrapper .monaco-scrollable-element > .scrollbar.vertical {
+  width: 13px !important;
+}
+
+.migration-section-editor-wrapper .monaco-scrollable-element .slider {
+  background: rgba(100, 100, 100, 0.4) !important;
+  border-radius: 0 !important;
+  width: 13px !important;
+}
+
+.migration-section-editor-wrapper .monaco-scrollable-element .slider:hover {
+  background: rgba(100, 100, 100, 0.6) !important;
+}
+
+/* Make scrollbar track more subtle */
+.migration-section-editor-wrapper .monaco-scrollable-element {
+  background-color: transparent !important;
+}
