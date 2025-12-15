@@ -2,6 +2,11 @@
    Complete stylesheet for DiagramSection component
 */
 
+.diagram-world {
+  position: absolute;
+  inset: 0;
+}
+
 /* ensure box-sizing */
 .diagram-section * { box-sizing: border-box; }
 
@@ -68,9 +73,10 @@
 }
 .diagram-svg path.relationship-line {
   stroke: #999999;
-  stroke-width: 1.5;
-  stroke-dasharray: 4 4;
+  stroke-width: 2.0;
+  stroke-dasharray: 6 4;
   stroke-opacity: 0.6;
+  /*animation: flow 3.0s linear infinite;*/
 }
 
 /* Welcome overlay & connectors */
@@ -165,7 +171,7 @@
   cursor: grab;
   pointer-events: auto;
   user-select: none;
-  overflow: hidden;
+  overflow: visible;
   transition: box-shadow 0.2s ease;
 }
 .table-card:hover { box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2); }
@@ -202,10 +208,7 @@
    Use the header-height variable created above to size the scrollable body reliably.
 */
 .table-body {
-  padding: 0;
-  background: #fff;
-  overflow-y: auto;
-  max-height: calc(100% - var(--table-header-height, 40px));
+  overflow: visible;
 }
 
 /* Rows
@@ -213,7 +216,7 @@
 */
 .table-row {
   display: grid;
-  grid-template-columns: auto 1fr 0.75fr;
+  grid-template-columns: auto 1fr auto;
   gap: 6px;
   padding: 6px 10px;
   border-bottom: 1px solid #efefef;
@@ -239,9 +242,9 @@
   white-space: nowrap;
   display: flex;
   align-items: center;
+  justify-content: center;
   gap: 3px;
-  justify-self: start;
-  max-width: 100%;
+  width: 24px;           /* hard icon column width */
 }
 
 .table-card[data-scale] .column-constraints {
@@ -282,8 +285,6 @@
 
 /* constraint col & name min widths - balanced layout */
 .table-row > .column-constraints { min-width: auto; overflow: visible; }
-.table-row > .column-name { min-width: 50px; }
-.table-row > .column-type { min-width: 40px; }
 
 /* Footer / legend */
 .diagram-footer {
@@ -387,3 +388,11 @@
   .table-card { box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1); }
   .diagram-svg path { stroke: #666; }
 }
+/*
+/*Connector Animation
+@keyframes flow {
+  to {
+    stroke-dashoffset: -60;
+  }
+}
+*/
