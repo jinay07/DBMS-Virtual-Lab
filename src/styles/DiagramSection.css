@@ -1,0 +1,389 @@
+/* DiagramSection.css
+   Complete stylesheet for DiagramSection component
+*/
+
+/* ensure box-sizing */
+.diagram-section * { box-sizing: border-box; }
+
+/* container */
+.diagram-section {
+  position: relative;
+  flex-grow: 1;
+  overflow: hidden;
+  background-color: #f8f8f8;
+  cursor: grab;
+  min-height: 420px;
+  padding-top: 18px;
+  padding-bottom: 56px;
+
+  /* grid variables (can be overridden inline from JSX) */
+  --grid-dot-opacity: 0.08;
+  --dot-color: 0, 0, 0; /* black */
+  --dot-diameter: 1px;
+  --grid-step: 20px;
+  --pan-x: 0px;
+  --pan-y: 0px;
+
+  /* subtle dot grid background */
+  background-image:
+    radial-gradient(circle,
+      rgba(var(--dot-color), var(--grid-dot-opacity)) calc(var(--dot-diameter) / 2),
+      transparent calc((var(--dot-diameter) / 2) + 0.5px)
+    );
+  background-size: var(--grid-step) var(--grid-step);
+  background-position: calc(var(--pan-x) + 10px) calc(var(--pan-y) + 10px);
+  background-repeat: repeat;
+
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
+  transform: translateZ(0);
+}
+.diagram-section:active { cursor: grabbing; }
+
+/* SVG overlay for connectors (non-blocking) */
+.diagram-svg {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 1;
+  overflow: visible;
+}
+.diagram-svg path {
+  stroke: #999999;
+  stroke-width: 1.5;
+  fill: none;
+  pointer-events: none;
+  stroke-linecap: butt;
+  stroke-dasharray: 4 4;
+  stroke-opacity: 0.6;
+}
+.diagram-svg path.self-reference {
+  stroke: #999999;
+  stroke-width: 1.5;
+  stroke-dasharray: 4 4;
+  stroke-opacity: 0.6;
+}
+.diagram-svg path.relationship-line {
+  stroke: #999999;
+  stroke-width: 1.5;
+  stroke-dasharray: 4 4;
+  stroke-opacity: 0.6;
+}
+
+/* Welcome overlay & connectors */
+.welcome-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  pointer-events: none;
+  z-index: 2;
+}
+.welcome-overlay-svg {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 11;
+  overflow: visible;
+  pointer-events: none;
+}
+
+/* Welcome boxes */
+.welcome-box {
+  position: absolute;
+  pointer-events: auto;
+  z-index: 10;
+  cursor: grab;
+  user-select: none;
+  max-width: min(96%, 580px);
+  width: auto;
+  min-width: 180px;
+}
+.welcome-box:active { cursor: grabbing; }
+
+.welcome-box-inner {
+  position: relative;
+  width: 100%;
+  min-height: clamp(64px, 11vh, 160px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(241,241,241,0.7);
+  border-radius: 6px;
+  border: 1px solid rgba(16, 24, 32, 0.06);
+  padding: clamp(10px, 1.6vh, 20px);
+  transform: translateZ(0);
+  background-clip: padding-box;
+}
+
+.welcome-text {
+  font-weight: 800;
+  font-size: clamp(22px, 4.8vw, 60px);
+  line-height: 1;
+  letter-spacing: -0.28px;
+  display: inline-block;
+  background: linear-gradient(to bottom,
+              rgba(255,255,255,0.85) 0%,
+              #0f1724 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  white-space: nowrap;
+}
+
+/* Table Cards */
+.tables-container {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 5;
+}
+
+/* default per-card header height variable
+   JS sets a `scale` per card and we expose it via data-scale / --table-scale.
+   This variable helps .table-body compute available height reliably.
+*/
+.table-card {
+  --table-scale: 1;
+  --table-header-height: calc(36px * var(--table-scale, 1));
+  position: absolute;
+  background: #ffffff;
+  border-radius: 4px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.15);
+  border: 1px solid #d0d0d0;
+  cursor: grab;
+  pointer-events: auto;
+  user-select: none;
+  overflow: hidden;
+  transition: box-shadow 0.2s ease;
+}
+.table-card:hover { box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2); }
+.table-card:active { cursor: grabbing; }
+
+/* Table header - clean and compact */
+.table-header {
+  background: #1f1f1f;
+  color: #ffffff;
+  padding: 10px 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 400;
+  font-size: 13px;
+  min-height: 36px;
+}
+/* header scales with card */
+.table-card[data-scale] .table-header {
+  padding: calc(10px * var(--table-scale, 1)) calc(12px * var(--table-scale, 1));
+  font-size: calc(13px * var(--table-scale, 1));
+  gap: calc(8px * var(--table-scale, 1));
+  min-height: calc(36px * var(--table-scale, 1));
+  /* update header variable as well for accurate body calc if desired */
+  --table-header-height: calc(36px * var(--table-scale, 1));
+}
+
+.table-icon { font-size: 14px; opacity: 1; line-height: 1; }
+.table-card[data-scale] .table-icon { font-size: calc(14px * var(--table-scale, 1)); }
+
+.table-name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* body
+   Use the header-height variable created above to size the scrollable body reliably.
+*/
+.table-body {
+  padding: 0;
+  background: #fff;
+  overflow-y: auto;
+  max-height: calc(100% - var(--table-header-height, 40px));
+}
+
+/* Rows
+   Slightly reduced min-height compared to previous to allow stronger shrink while keeping readable spacing.
+*/
+.table-row {
+  display: grid;
+  grid-template-columns: auto 1fr 0.75fr;
+  gap: 6px;
+  padding: 6px 10px;
+  border-bottom: 1px solid #efefef;
+  font-size: 12px;
+  align-items: center;
+  min-height: 24px; /* reduced from 28 to allow dense stacking when necessary */
+}
+
+/* scaled row sizes */
+.table-card[data-scale] .table-row {
+  padding: calc(6px * var(--table-scale, 1)) calc(10px * var(--table-scale, 1));
+  font-size: calc(12px * var(--table-scale, 1));
+  min-height: calc(24px * var(--table-scale, 1));
+  gap: calc(6px * var(--table-scale, 1));
+}
+
+.table-row:last-child { border-bottom: none; }
+.table-row:hover { background: #f9f9f9; }
+
+.column-constraints {
+  font-size: 11px;
+  color: #666;
+  white-space: nowrap;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  justify-self: start;
+  max-width: 100%;
+}
+
+.table-card[data-scale] .column-constraints {
+  font-size: calc(11px * var(--table-scale, 1));
+  gap: calc(3px * var(--table-scale, 1));
+}
+
+.column-name {
+  font-weight: 400;
+  color: #2c2c2c;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+  justify-self: start;
+}
+
+.table-card[data-scale] .column-name {
+  font-size: calc(12px * var(--table-scale, 1));
+}
+
+.column-type {
+  color: #999;
+  font-size: 11px;
+  text-transform: lowercase;
+  white-space: nowrap;
+  text-align: right;
+  font-weight: 400;
+  justify-self: end;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  padding-right: 0;
+}
+
+.table-card[data-scale] .column-type {
+  font-size: calc(11px * var(--table-scale, 1));
+}
+
+/* constraint col & name min widths - balanced layout */
+.table-row > .column-constraints { min-width: auto; overflow: visible; }
+.table-row > .column-name { min-width: 50px; }
+.table-row > .column-type { min-width: 40px; }
+
+/* Footer / legend */
+.diagram-footer {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  background: #f9f9f9;
+  padding: 12px 16px;
+  border-top: 1px solid #e0e0e0;
+  display: flex;
+  gap: 18px;
+  font-size: 12px;
+  z-index: 100;
+  flex-wrap: wrap;
+  pointer-events: none;
+  justify-content: center;
+  align-items: center;
+  color: #666;
+  height: 45px;
+}
+
+.legend-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+  font-weight: 400;
+  opacity: 0.95;
+}
+.legend-item span {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  min-height: 20px;
+  border-radius: 4px;
+  font-size: 14px;
+}
+
+.diagram-section { pointer-events: auto; }
+.diagram-section .diagram-svg, .diagram-section .welcome-overlay-svg { pointer-events: none; }
+
+/* Responsive adjustments */
+@media (max-width: 1024px) {
+  .table-row { grid-template-columns: auto 1fr 0.75fr; gap: 6px; }
+}
+
+@media (max-width: 768px) {
+  .table-card { max-width: 85%; }
+  .table-row {
+    grid-template-columns: auto 1fr 0.75fr;
+    gap: 5px;
+    padding: 5px 9px;
+    font-size: 11px;
+  }
+  .column-type { font-size: 10px; }
+  .column-name { font-size: 11px; }
+  .table-row > .column-constraints { min-width: auto; }
+  .table-row > .column-name { min-width: 45px; }
+  .table-row > .column-type { min-width: 35px; }
+  .table-header { padding: 9px 11px; font-size: 12px; }
+}
+
+@media (max-width: 520px) {
+  .diagram-footer { padding: 8px; gap: 8px; font-size: 11px; height: auto; }
+  .welcome-text { font-size: clamp(18px, 6vw, 40px); }
+  .table-card { width: 85% !important; max-width: 245px; }
+  .table-row {
+    grid-template-columns: auto 1fr 0.75fr;
+    font-size: 10px;
+    padding: 4px 7px;
+    gap: 4px;
+  }
+  .column-type { font-size: 9px; }
+  .column-name { font-size: 10px; }
+  .column-constraints { font-size: 9px; }
+  .table-row > .column-constraints { min-width: auto; }
+  .table-row > .column-name { min-width: 40px; }
+  .table-row > .column-type { min-width: 30px; }
+  .table-header { padding: 8px 9px; font-size: 11px; }
+  .legend-item { font-size: 11px; }
+}
+
+@media (max-width: 420px) {
+  .table-row {
+    grid-template-columns: auto 1fr 0.75fr;
+    padding: 4px 6px;
+    gap: 3px;
+  }
+  .diagram-footer { gap: 6px; padding: 6px; }
+  .table-row > .column-constraints { min-width: auto; }
+  .table-row > .column-name { min-width: 35px; }
+  .table-row > .column-type { min-width: 28px; }
+}
+
+/* print */
+@media print {
+  .diagram-section { background: white; cursor: default; }
+  .diagram-footer { display: none; }
+  .table-card { box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1); }
+  .diagram-svg path { stroke: #666; }
+}
