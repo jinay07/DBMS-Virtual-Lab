@@ -42,8 +42,8 @@ export default function DiagramSection() {
   
     const HEADER = 44;
     const ROW = 28;
-    const GAP_Y = 32;   //increase vertical gap
-    const GAP_X = 120;  //increase horizontal gap
+    const GAP_Y = 10;   //increase vertical gap
+    const GAP_X = 90;  //increase horizontal gap
     const START_X = 80;
   
     /* ---------- build graph ---------- */
@@ -261,26 +261,38 @@ export default function DiagramSection() {
   const onWheel = (e) => {
     if (!hasTables) return;
     e.preventDefault();
-    if (!containerRef.current) return;
     const rect = containerRef.current.getBoundingClientRect();
-    // mouse position in screen space
-    const mx = e.clientX - rect.left;
-    const my = e.clientY - rect.top;
-    // mouse position in world space BEFORE zoom
-    const wx = (mx - pan.x) / zoom;
-    const wy = (my - pan.y) / zoom;
-    // smooth multiplicative zoom
-    const ZOOM_SPEED = 0.0012; // smaller = smoother
-    const zoomFactor = Math.exp(-e.deltaY * ZOOM_SPEED);
-    const nextZoom = Math.min(2.5, Math.max(0.2, zoom * zoomFactor));
-    // recompute pan so world point stays under cursor
-    const nextPan = {
-      x: mx - wx * nextZoom,
-      y: my - wy * nextZoom
-    };
+    const cx = e.clientX - rect.left;
+    const cy = e.clientY - rect.top;
+  
+    // RELIABLE detection
+    const isTouchpad = Math.abs(e.deltaY) < 50;
+    const speed = isTouchpad ? 0.009 : 0.0012;
+    const delta = Math.max(-60, Math.min(60, e.deltaY));
+    const nextZoom = Math.min(
+      2.5,
+      Math.max(0.2, zoom * Math.exp(-delta * speed))
+    );
+    const wx = (cx - pan.x) / zoom;
+    const wy = (cy - pan.y) / zoom;
     setZoom(nextZoom);
-    setPan(nextPan);
+    setPan({
+      x: cx - wx * nextZoom,
+      y: cy - wy * nextZoom
+    });
   };  
+  
+  useEffect(() => {
+    const blockBrowserZoom = (e) => {
+      if (e.ctrlKey) {
+        e.preventDefault();
+      }
+    };
+    window.addEventListener('wheel', blockBrowserZoom, { passive: false });
+    return () => {
+      window.removeEventListener('wheel', blockBrowserZoom);
+    };
+  }, []);
 
   /* ---------------- CONNECTORS ---------------- */
   const pathFor = (rel) => {
