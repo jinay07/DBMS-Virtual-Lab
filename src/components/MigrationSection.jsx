@@ -25,6 +25,7 @@ export default function MigrationSection() {
         }, 50);
     }}
       options={{
+        readOnly: true,
         automaticLayout: false,
         wordWrap: 'on',
         minimap: { enabled: false },
