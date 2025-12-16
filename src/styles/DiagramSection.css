@@ -227,6 +227,7 @@
   font-size: 12px;
   align-items: center;
   min-height: 24px; /* reduced from 28 to allow dense stacking when necessary */
+  cursor: pointer;
 }
 
 /* scaled row sizes */
@@ -238,7 +239,7 @@
 }
 
 .table-row:last-child { border-bottom: none; }
-.table-row:hover { background: #f9f9f9; }
+.table-row:hover { background: #e1e1e1; }
 
 .column-constraints {
   font-size: 11px;
@@ -289,6 +290,43 @@
 
 /* constraint col & name min widths - balanced layout */
 .table-row > .column-constraints { min-width: auto; overflow: visible; }
+
+/* Column Options */
+.column-menu {
+  position: absolute;
+  width: 140px;
+  background: #ffffff;
+  border-radius: 5px;
+  border: 1px solid rgba(0,0,0,0.2);
+  box-shadow:
+    0 4px 10px rgba(0,0,0,0.1),
+    0 12px 28px rgba(0,0,0,0.12);
+  z-index: 9999;
+
+  padding: 4px;
+  box-sizing: border-box;
+}
+
+.column-menu-item {
+  display: flex;
+  grid-template-columns: 20px 1fr;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 7px;
+  border-radius: 3px;
+  cursor: pointer;
+  font-size: 12px;
+}
+.menu-icon {
+  text-align: center;
+  width: 15px;
+}
+.column-menu-item:hover {
+  background: #e1e1e1;
+}
+.table-row.column-active {
+  background: #e1e1e1;
+}
 
 /* Footer / legend */
 .diagram-footer {

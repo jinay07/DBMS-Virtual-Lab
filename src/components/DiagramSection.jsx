@@ -2,6 +2,14 @@ import React, { useState, useRef, useEffect } from 'react';
 import { useDatabaseContext } from '../context/DatabaseContext';
 import '../styles/DiagramSection.css';
 
+const columnActions = [
+  { id: 'rename', label: 'Rename Column', icon: '✏️' },
+  { id: 'nullable', label: 'Make Nullable', icon: '◇' },
+  { id: 'unique', label: 'Make Unique', icon: '🔒' },
+  { id: 'index', label: 'Create Index', icon: '📇' },
+  { id: 'delete', label: 'Delete Column', icon: '🗑️' }
+];
+
 export default function DiagramSection() {
   const { schema = {} } = useDatabaseContext() || {};
   const hasTables = Array.isArray(schema.tables) && schema.tables.length > 0;
@@ -22,6 +30,8 @@ export default function DiagramSection() {
 
   const [size, setSize] = useState({ width: 1200, height: 800 });
 
+  const [columnMenu, setColumnMenu] = useState(null);
+  
   useEffect(() => {
     const update = () => {
       if (!containerRef.current) return;
@@ -189,6 +199,7 @@ export default function DiagramSection() {
   /* ---------------- PAN ---------------- */
   const onContainerDown = (e) => {
     if (draggingBox) return;
+    setColumnMenu(null);
     if (e.target.closest('.welcome-box')) return;
     if (e.target.closest('.table-card')) return;
     e.preventDefault();
@@ -204,6 +215,7 @@ export default function DiagramSection() {
   
   /* ---------------- TABLE DRAG ---------------- */
   const onTableDown = (e, name) => {
+    setColumnMenu(null);
     e.stopPropagation();
     const p = tablePositions[name];
     tableDrag.current = {
@@ -260,6 +272,7 @@ export default function DiagramSection() {
   /* ---------------- ZOOM ---------------- */
   const onWheel = (e) => {
     if (!hasTables) return;
+    setColumnMenu(null);
     e.preventDefault();
     const rect = containerRef.current.getBoundingClientRect();
     const cx = e.clientX - rect.left;
@@ -428,6 +441,16 @@ export default function DiagramSection() {
     });
   };  
 
+  /* ---------------- CLOSE COLUMN OPTION MENU ---------------- */
+
+  useEffect(() => {
+    if (!columnMenu) return;
+    const close = () => setColumnMenu(null);
+    window.addEventListener('pointerdown', close);
+    return () => window.removeEventListener('pointerdown', close);
+  }, [columnMenu]);
+  
+
   /* ---------------- ICONS ---------------- */
   const getIcons = (c) => {
     const i = [];
@@ -485,7 +508,35 @@ export default function DiagramSection() {
                 </div>
                 <div className="table-body">
                   {t.columns?.map((c, i) => (
-                    <div className="table-row" key={i}>
+                    <div
+                      className={
+                        'table-row' +
+                        (columnMenu &&
+                        columnMenu.tableName === t.name &&
+                        columnMenu.column.name === c.name
+                          ? ' column-active'
+                          : '')}
+                      key={i}
+                      onPointerDown={(e) => {
+                        e.stopPropagation();
+                        e.preventDefault();
+                        const rowRect = e.currentTarget.getBoundingClientRect();
+                        const containerRect = containerRef.current.getBoundingClientRect();
+                        const MENU_WIDTH = 140;
+                        const GAP = 8;
+                        const spaceRight = containerRect.right - rowRect.right;
+                        const side = spaceRight > MENU_WIDTH ? 'right' : 'left';
+                        setColumnMenu({
+                          tableName: t.name,
+                          column: c,
+                          x:
+                            side === 'right'
+                              ? rowRect.right - containerRect.left + GAP
+                              : rowRect.left - containerRect.left - MENU_WIDTH - GAP,
+                          y: rowRect.top - containerRect.top
+                        });
+                      }}                      
+                    >                  
                       <span className="column-constraints">{getIcons(c)}</span>
                       <span className="column-name">{c.name}</span>
                       <span className="column-type">{c.type}</span>
@@ -532,6 +583,27 @@ export default function DiagramSection() {
         </div>
       )}
 
+      {/* RENDER COLUMN OPTIONS */}
+      {columnMenu && (
+        <div
+          className="column-menu"
+          style={{ left: columnMenu.x, top: columnMenu.y }}
+        >
+          {columnActions.map(a => (
+            <div
+              key={a.id}
+              className="column-menu-item"
+              onClick={() => {
+                console.log(a.id, columnMenu.tableName, columnMenu.column);
+                setColumnMenu(null);
+              }}
+            >
+              <span className="menu-icon">{a.icon}</span>
+              <span>{a.label}</span>
+            </div>
+          ))}
+        </div>
+      )}
       <div className="diagram-footer">
         <div className="legend-item"><span>🔑</span>Primary Key</div>
         <div className="legend-item"><span>#</span>Identity</div>
