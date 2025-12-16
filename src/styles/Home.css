@@ -25,6 +25,7 @@
   background-size: 100% 100%, 50px 50px, 50px 50px;
   overflow-x: hidden;
   overflow-y: auto;
+  scroll-behavior: smooth;
   cursor: none;
   min-height: 100vh;
   height: 100%;
@@ -112,10 +113,11 @@
 .gradient-orb {
   position: fixed;
   border-radius: 50%;
-  filter: blur(80px);
+  filter: blur(50px);
   pointer-events: none;
   z-index: -1;
   opacity: 0.4;
+  transform: translateZ(0);
 }
 
 .orb-1 {
@@ -504,6 +506,8 @@ nav {
   padding: 4rem 5%;
   max-width: 1400px;
   margin: 0 auto;
+  position: relative;
+  z-index: 1;
 }
 
 .hero-content {
@@ -688,6 +692,8 @@ h1 {
   font-size: 2.5rem;
   color: #A50C22;
   margin-bottom: 1rem;
+  position: relative;
+  z-index: 2;
 }
 
 .section-subtitle {
@@ -698,6 +704,8 @@ h1 {
   max-width: 700px;
   margin-left: auto;
   margin-right: auto;
+  position: relative;
+  z-index: 2;
 }
 
 /* Enhanced SQL Preview */
@@ -1084,6 +1092,8 @@ h1 {
   max-width: 1400px;
   margin: 0 auto;
   background: transparent;
+  position: relative;
+  z-index: 1;
 }
 
 .team-grid {
@@ -1208,6 +1218,8 @@ h1 {
   max-width: 1400px;
   margin: 0 auto;
   background: transparent;
+  position: relative;
+  z-index: 1;
 }
 
 .mentors-grid {
