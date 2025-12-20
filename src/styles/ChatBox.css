@@ -78,7 +78,6 @@
   display: flex;
   flex-wrap: nowrap;
   gap: 8px;
-  margin-bottom: 32px;
   width: 100%;
   margin-top: -5px;
   justify-content: flex-start;

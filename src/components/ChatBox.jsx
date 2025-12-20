@@ -1,6 +1,8 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { fetchGeminiResponse } from '../utils/geminiApi';
 import { useDatabaseContext } from '../context/DatabaseContext';
+import { getApiKey } from '../utils/apiKeyStore'
+import ApiKeyInlineButton from './ApiKeyInlineButton';
 import '../styles/ChatBox.css';
 
 const ChatBox = () => {
@@ -13,6 +15,7 @@ const ChatBox = () => {
   const formRef = useRef(null);
   const chatContainerRef = useRef(null);
   const messagesEndRef = useRef(null);
+  const [apiKey, setApiKey] = useState(() => getApiKey() ?? "");
 
   // Keep only CREATE* statements from a SQL script
   const filterToCreateOnly = (sql) => {
@@ -221,7 +224,8 @@ function parseSQLToSchemaAndRelations(rawSql) {
         aiResponse = "```sqlCREATE DATABASE library_db;\nUSE library_db;\nCREATE TABLE Authors (\n    author_id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,\n    first_name VARCHAR(100) NOT NULL,\n    last_name VARCHAR(100) NOT NULL,\n    nationality VARCHAR(100),\n    birth_date DATE\n);\nCREATE TABLE Publishers (\n    publisher_id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,\n    publisher_name VARCHAR(255) NOT NULL UNIQUE,\n    address VARCHAR(255),\n    phone_number VARCHAR(50) UNIQUE\n);\nCREATE TABLE Books (\n    book_id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,\n    title VARCHAR(255) NOT NULL,\n    isbn VARCHAR(13) NOT NULL UNIQUE,\n    publication_year INT UNSIGNED,\n    genre VARCHAR(100),\n    publisher_id INT UNSIGNED NOT NULL,\n    author_id INT UNSIGNED NOT NULL,\n    CONSTRAINT fk_publisher\n    FOREIGN KEY (publisher_id) REFERENCES Publishers(publisher_id),\n    CONSTRAINT fk_author\n    FOREIGN KEY (author_id) REFERENCES Authors(author_id)\n);\n```"
       }else{
         //Real Response
-        aiResponse = await fetchGeminiResponse(apiMessage);
+        aiResponse = await fetchGeminiResponse(apiMessage,apiKey);
+        console.log("Response: ",aiResponse);
       }
 
       // Always extract SQL code and description separately
@@ -529,7 +533,7 @@ function parseSQLToSchemaAndRelations(rawSql) {
       
 
       <div className="chatbox-input-area">
-        {chat.length === 0 && (
+        {(chat.length === 0 && apiKey) && (
           <>
             <div className="chatbox-header">
               <h2>What would you like to create?</h2>
@@ -569,7 +573,7 @@ function parseSQLToSchemaAndRelations(rawSql) {
             <path d="M7.41 8.59L12 13.17l4.59-4.58L18 10l-6 6-6-6 1.41-1.41z"/>
           </svg>
         </button>
-        
+        <ApiKeyInlineButton setKey={setApiKey}/>
         <form className="chatbox-form" ref={formRef} onSubmit={handleSubmit}>
           <div className="chatbox-content">
             <textarea
@@ -580,7 +584,7 @@ function parseSQLToSchemaAndRelations(rawSql) {
               placeholder="Message AI or write SQL"
               onKeyDown={handleKeyDown}
               rows="1"
-              disabled={loading}
+              disabled={loading||!apiKey}
             />
             <div className="chatbox-actions">
               <button type="button" className="attachment-btn">
@@ -590,7 +594,7 @@ function parseSQLToSchemaAndRelations(rawSql) {
                   <line x1="12" y1="3" x2="12" y2="15"></line>
                 </svg>
               </button>
-              <button type="submit" className="send-btn" disabled={loading || !message.trim()}>
+              <button type="submit" className="send-btn" disabled={loading || !message.trim() || !apiKey}>
                 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                   <line x1="22" y1="2" x2="11" y2="13"></line>
                   <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
