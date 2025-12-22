@@ -5,6 +5,7 @@ import { SidebarProvider } from './context/SidebarContext';
 import { DatabaseProvider } from './context/DatabaseContext';
 import './App.css';
 import Home from './components/Home';
+import About from './components/About';
 
 function App() {
   return (
@@ -15,6 +16,7 @@ function App() {
             <Routes>
               <Route path="/" element={<Home />} />
               <Route path="/layout" element={<Layout />} />
+              <Route path="/about" element={<About />} />
             </Routes>
           </DatabaseProvider>
         </SidebarProvider>
