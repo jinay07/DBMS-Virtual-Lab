@@ -1,0 +1,416 @@
+/* Import all base styles from Home.css */
+/* This file extends Home.css with About page specific styles */
+
+/* About Hero Section */
+.about-hero {
+  min-height: 50vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6rem 5% 4rem;
+  max-width: 1400px;
+  margin: 0 auto;
+  position: relative;
+  z-index: 1;
+}
+
+.about-hero-content {
+  text-align: center;
+  animation: fadeInUp 0.8s ease;
+}
+
+.about-hero h1 {
+  font-size: 3.5rem;
+  color: #2c3e50;
+  margin-bottom: 1.5rem;
+  line-height: 1.2;
+}
+
+.about-subtitle {
+  font-size: 1.3rem;
+  color: #5a6c7d;
+  max-width: 800px;
+  margin: 0 auto;
+  line-height: 1.6;
+}
+
+/* About Content Section */
+.about-content {
+  padding: 4rem 5%;
+  max-width: 1400px;
+  margin: 0 auto;
+  position: relative;
+  z-index: 1;
+}
+
+.about-container {
+  width: 100%;
+}
+
+.about-section {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4rem;
+  align-items: center;
+  margin-bottom: 6rem;
+  animation: fadeInUp 0.8s ease;
+}
+
+.about-text-block {
+  padding: 2rem 0;
+}
+
+.section-heading {
+  font-size: 2.5rem;
+  color: #A50C22;
+  margin-bottom: 1.5rem;
+  font-weight: 700;
+}
+
+.section-heading.centered {
+  text-align: center;
+}
+
+.section-paragraph {
+  font-size: 1.1rem;
+  color: #5a6c7d;
+  line-height: 1.8;
+  margin-bottom: 1.5rem;
+}
+
+.about-image-block {
+  position: relative;
+  overflow: hidden;
+  border-radius: 20px;
+  box-shadow: 0 20px 60px rgba(165, 12, 34, 0.15);
+  transition: all 0.4s ease;
+}
+
+.about-image-block:hover {
+  transform: translateY(-10px);
+  box-shadow: 0 30px 80px rgba(165, 12, 34, 0.25);
+}
+
+.about-image {
+  width: 100%;
+  height: auto;
+  display: block;
+  border-radius: 20px;
+  transition: all 0.4s ease;
+}
+
+.about-image-block:hover .about-image {
+  transform: scale(1.05);
+}
+
+/* Vision and Mission Section */
+.vision-mission-section {
+  /* reduced so gap to footer matches Home mentors->footer feel */
+  margin-bottom: 2rem;
+  animation: fadeInUp 0.8s ease;
+}
+
+.vision-block {
+  text-align: center;
+  padding: 4rem 2rem;
+  background: linear-gradient(
+    135deg,
+    rgba(255, 213, 212, 0.15) 0%,
+    rgba(255, 235, 235, 0.2) 100%
+  );
+  border-radius: 20px;
+  margin-bottom: 4rem;
+}
+
+.vision-content {
+  max-width: 1100px;
+  margin: 0 auto;
+}
+
+/* CENTER align all vision text */
+.vision-paragraph {
+  font-size: 1.1rem;
+  color: #2c3e50;
+  line-height: 1.8;
+  margin-bottom: 1.5rem;
+  text-align: center;
+}
+
+/* Mission block */
+.mission-block {
+  text-align: center;
+  margin-top: 4rem;
+}
+
+.mission-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 2rem;
+  max-width: 1000px;
+  margin: 2rem auto 0;
+}
+
+/* Mission cards – stable by default */
+.mission-card {
+  background: linear-gradient(135deg, #A50C22 0%, #D41C3B 100%);
+  padding: 2.5rem 2rem;
+  border-radius: 15px;
+  box-shadow: 0 10px 30px rgba(165, 12, 34, 0.2);
+  position: relative;
+  overflow: hidden;
+  /* slight pop transition */
+  transition: transform 0.25s ease-out, box-shadow 0.25s ease-out;
+}
+
+/* no extra animations on children */
+.mission-card:nth-child(2),
+.mission-card:nth-child(3),
+.mission-card:nth-child(4) {
+  animation: none;
+}
+
+/* Shine effect */
+.mission-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -100%;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(255, 255, 255, 0.12),
+    transparent
+  );
+  transition: left 0.5s ease;
+}
+
+/* Base hover pop (fallback) */
+.mission-card:hover {
+  transform: translateY(-4px) scale(1.01);
+  box-shadow: 0 14px 40px rgba(165, 12, 34, 0.26);
+}
+
+.mission-card:hover::before {
+  left: 100%;
+}
+
+/* Top row – slight up tilt */
+.mission-card:nth-child(1):hover {
+  /* top-left: tilt up-left */
+  transform: translateY(-4px) scale(1.01) rotate(-1deg);
+}
+
+.mission-card:nth-child(2):hover {
+  /* top-right: tilt up-right */
+  transform: translateY(-4px) scale(1.01) rotate(1deg);
+}
+
+/* Bottom row – tilt toward bottom (no lift) */
+.mission-card:nth-child(3):hover {
+  /* bottom-left: tilt down-left */
+  transform: translateY(2px) scale(1.01) rotate(1deg);
+}
+
+.mission-card:nth-child(4):hover {
+  /* bottom-right: tilt down-right */
+  transform: translateY(2px) scale(1.01) rotate(-1deg);
+}
+
+
+.mission-card p {
+  color: #ffffff;
+  font-size: 1.1rem;
+  line-height: 1.7;
+  margin: 0;
+  position: relative;
+  z-index: 1;
+}
+
+/* Responsive (same as before) */
+@media (max-width: 968px) {
+  .mission-grid {
+    grid-template-columns: 1fr;
+    gap: 1.5rem;
+  }
+}
+
+@media (max-width: 600px) {
+  .mission-card {
+    padding: 2rem 1.5rem;
+  }
+
+  .mission-card p {
+    font-size: 1rem;
+  }
+}
+
+/* Old mission section (if used anywhere else) */
+.about-mission {
+  text-align: center;
+  padding: 4rem 2rem;
+  background: linear-gradient(
+    135deg,
+    rgba(165, 12, 34, 0.08) 0%,
+    rgba(255, 213, 212, 0.12) 100%
+  );
+  border-radius: 20px;
+  margin-bottom: 4rem;
+  position: relative;
+  overflow: hidden;
+}
+
+.about-mission::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background:
+    radial-gradient(
+      circle at 20% 50%,
+      rgba(165, 12, 34, 0.1) 0%,
+      transparent 50%
+    ),
+    radial-gradient(
+      circle at 80% 80%,
+      rgba(255, 213, 212, 0.15) 0%,
+      transparent 50%
+    );
+  pointer-events: none;
+}
+
+.mission-text {
+  font-size: 1.2rem;
+  color: #5a6c7d;
+  line-height: 1.9;
+  max-width: 900px;
+  margin: 0 auto;
+  position: relative;
+  z-index: 1;
+}
+
+/* Animations */
+@keyframes fadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(50px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Responsive */
+@media (max-width: 968px) {
+  .about-hero {
+    min-height: 40vh;
+    padding: 4rem 5% 3rem;
+  }
+
+  .about-hero h1 {
+    font-size: 2.5rem;
+  }
+
+  .about-subtitle {
+    font-size: 1.1rem;
+  }
+
+  .about-section {
+    grid-template-columns: 1fr;
+    gap: 2rem;
+    margin-bottom: 4rem;
+  }
+
+  .about-section:nth-of-type(2) {
+    display: grid;
+  }
+
+  .about-section:nth-of-type(2) .about-text-block {
+    order: 1;
+  }
+
+  .about-section:nth-of-type(2) .about-image-block {
+    order: 2;
+  }
+
+  .section-heading {
+    font-size: 2rem;
+  }
+
+  .section-paragraph {
+    font-size: 1rem;
+    text-align: justify;
+  }
+
+  .mission-grid {
+    grid-template-columns: 1fr;
+    gap: 1.5rem;
+  }
+
+  .vision-paragraph {
+    font-size: 1rem;
+    text-align: center;
+  }
+
+  .mission-text {
+    font-size: 1.1rem;
+  }
+}
+
+@media (max-width: 600px) {
+  .about-hero {
+    padding: 3rem 5% 2rem;
+  }
+
+  .about-hero h1 {
+    font-size: 2rem;
+  }
+
+  .about-subtitle {
+    font-size: 1rem;
+  }
+
+  .about-content {
+    padding: 3rem 5%;
+  }
+
+  .section-heading {
+    font-size: 1.8rem;
+  }
+
+  .section-paragraph {
+    font-size: 0.95rem;
+  }
+
+  .vision-block {
+    padding: 3rem 1.5rem;
+  }
+
+  .vision-paragraph {
+    font-size: 0.95rem;
+  }
+
+  .mission-card {
+    padding: 2rem 1.5rem;
+  }
+
+  .mission-card p {
+    font-size: 1rem;
+  }
+
+  .about-mission {
+    padding: 3rem 1.5rem;
+  }
+
+  .mission-text {
+    font-size: 1rem;
+  }
+
+  .about-section {
+    margin-bottom: 3rem;
+  }
+}

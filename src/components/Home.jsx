@@ -227,8 +227,8 @@ const Home = () => {
 
           <div className="desktop-nav">
             <ul className="nav-links">
-              <li><a href="#home">Home</a></li>
-              <li><a href="#features">About</a></li>
+              <li><Link to="/">Home</Link></li>
+              <li><Link to="/about">About</Link></li>
               <li><a href="#demo" className="btn-login">Login</a></li>
             </ul>
           </div>
@@ -242,7 +242,7 @@ const Home = () => {
         </div>
         <ul className="mobile-menu-links">
           <li><a href="#home" onClick={toggleMobileMenu}>Home</a></li>
-          <li><a href="#features" onClick={toggleMobileMenu}>About</a></li>
+          <li><Link to="/about" onClick={toggleMobileMenu}>About</Link></li>
           <li><a href="#demo" onClick={toggleMobileMenu}>Login</a></li>
         </ul>
       </div>
@@ -484,7 +484,7 @@ const Home = () => {
         </section>
 
         <footer>
-          <p>&copy; 2024 SQLVirtualLab. All rights reserved.</p>
+          <p>&copy; 2025 DBMS Virtual Lab. All rights reserved.</p>
         </footer>
       </div>
     );
