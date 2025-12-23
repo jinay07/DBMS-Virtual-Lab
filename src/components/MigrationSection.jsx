@@ -4,9 +4,11 @@ import Editor from '@monaco-editor/react';
 import '../styles/MigrationSection.css';
 
 export default function MigrationSection() {
-  const { databaseCode } = useDatabaseContext();
+  const { databaseCode, isFinalized } = useDatabaseContext();
 
-  const value = databaseCode
+  const value = isFinalized && databaseCode
+    ? `-- Migration Finalized\n-- Database schema has been locked\n\n${databaseCode.trim()}`
+    : databaseCode
     ? `-- Migrations will appear here as you chat with AI\n\n${databaseCode.trim()}`
     : '-- Migrations will appear here as you chat with AI';
 

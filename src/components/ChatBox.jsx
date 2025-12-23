@@ -10,7 +10,7 @@ const ChatBox = () => {
   const [chat, setChat] = useState([]); // [{role: 'user'|'ai', text: string}]
   const [loading, setLoading] = useState(false);
   const [showScrollDown, setShowScrollDown] = useState(false);
-  const { updateDatabaseCode, updateDatabaseSchema, registerInstructionHandler } = useDatabaseContext();
+  const { updateDatabaseCode, updateDatabaseSchema, registerInstructionHandler, isFinalized, finalizedSchema, setGeneratedQueries } = useDatabaseContext();
   const textareaRef = useRef(null);
   const formRef = useRef(null);
   const chatContainerRef = useRef(null);
@@ -29,8 +29,8 @@ const ChatBox = () => {
     return createOnly.length ? createOnly.map(s => s.endsWith(';') ? s : s + ';').join('\n\n') : '';
   };
 
-  // Extract SQL code from response, then filter to CREATE-only
-  const extractSQLCode = (text) => {
+  // Extract SQL code from response
+  const extractSQLCode = (text, filterCreate = true) => {
     // Look for SQL code blocks (between ```sql and ```)
     const sqlRegex = /```(?:sql)?\s*([\s\S]*?)\s*```/g;
     const sqlMatches = [];
@@ -54,9 +54,10 @@ const ChatBox = () => {
       }
     }
     
-    // Join all SQL blocks with newlines and filter to only CREATE* statements
+    // Join all SQL blocks with newlines
     const joined = sqlMatches.join('\n\n');
-    return filterToCreateOnly(joined);
+    // Only filter to CREATE statements if filterCreate is true (schema mode)
+    return filterCreate ? filterToCreateOnly(joined) : joined;
   };
 
   // Remove code blocks from text
@@ -108,8 +109,8 @@ function parseSQLToSchemaAndRelations(rawSql) {
   const noBlockComments = noLineComments.replace(/\/\*[\s\S]*?\*\//g, '');
   const sql = noBlockComments;
 
-  // 2) Regexes
-  const tableRegex   = /CREATE\s+TABLE\s+([\w_]+)\s*\(([\s\S]*?)\)\s*;/gi;
+  // 2) Regexes - Updated to handle ENGINE clauses and other table options
+  const tableRegex   = /CREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?([\w_]+)\s*\(([\s\S]*?)\)(?:\s*ENGINE\s*=\s*\w+)?(?:\s*DEFAULT\s+CHARSET\s*=\s*\w+)?(?:\s*COLLATE\s*=\s*[\w_]+)?\s*;/gi;
   const fkRegex      = /FOREIGN\s+KEY\s*\(([^)]+)\)\s+REFERENCES\s+([\w_]+)\s*\(([^)]+)\)/gi;
   const inlinePK     = /\bPRIMARY\s+KEY\b/i;
   const identityRx   = /\bIDENTITY\b|\bAUTO_INCREMENT\b/i;
@@ -194,8 +195,10 @@ function parseSQLToSchemaAndRelations(rawSql) {
     const messageToSend = customMessage || message;
     if (!messageToSend.trim()) return;
 
-    const hiddenInstruction =
-      "The database should be created in MySQL. Only include tables explicitly requested by the user; DO NOT invent or add extra tables. Model relationships so that, conceptually, they are parent→child. Define FOREIGN KEY constraints INLINE in the child tables referencing the parent (standard SQL), avoid ALTER TABLE. Use appropriate data types (VARCHAR, TEXT, DATETIME, BOOLEAN, INT UNSIGNED), include NOT NULL and UNIQUE. IMPORTANT: Respond with ONLY one fenced SQL code block containing STRICTLY CREATE statements (e.g., CREATE DATABASE, CREATE TABLE). DO NOT include INSERT, UPDATE, DELETE, SELECT, DROP, TRUNCATE, ALTER, COMMENT, or any prose outside the code block.";
+    // Check if database is finalized - use different prompt for queries
+    const hiddenInstruction = isFinalized
+      ? `Given the following database schema:\n\n${finalizedSchema}\n\nGenerate SQL queries to answer the user's question. Provide clear, executable SQL statements in a code block. Include brief explanations of what each query does. Focus on SELECT statements, JOINs, and data retrieval. Format the response with the SQL code in a fenced code block.`
+      : "The database should be created in MySQL. Only include tables explicitly requested by the user; DO NOT invent or add extra tables. Model relationships so that, conceptually, they are parent→child. Define FOREIGN KEY constraints INLINE in the child tables referencing the parent (standard SQL), avoid ALTER TABLE. Use appropriate data types (VARCHAR, TEXT, DATETIME, BOOLEAN, INT UNSIGNED), include NOT NULL and UNIQUE. IMPORTANT: Respond with ONLY one fenced SQL code block containing STRICTLY CREATE statements (e.g., CREATE DATABASE, CREATE TABLE). DO NOT include INSERT, UPDATE, DELETE, SELECT, DROP, TRUNCATE, ALTER, COMMENT, or any prose outside the code block.";
 
     // Ensure prompt ends with a period
     const formattedMessage = message.trim().endsWith(".")
@@ -229,11 +232,18 @@ function parseSQLToSchemaAndRelations(rawSql) {
       }
 
       // Always extract SQL code and description separately
-      const sqlCode = extractSQLCode(aiResponse);
+      // In query mode, don't filter to CREATE only
+      const sqlCode = extractSQLCode(aiResponse, !isFinalized);
       let explanationOnly = removeCodeBlocks(aiResponse);
       let parsedTables = [];
       let parsedRelationships = [];
-      if (sqlCode) {
+      
+      // Handle finalized mode differently - store queries instead of updating schema
+      if (isFinalized && sqlCode) {
+        // In query mode, store the generated queries
+        setGeneratedQueries(sqlCode);
+      } else if (sqlCode && !isFinalized) {
+        // Only update database code if not in finalized mode
         updateDatabaseCode(sqlCode);
         // Parse schema and relationships and update context
         const parsed = parseSQLToSchemaAndRelations(sqlCode);
@@ -252,9 +262,15 @@ function parseSQLToSchemaAndRelations(rawSql) {
           relationships: parsedRelationships,
         });
       }
+      
       // If no prose returned (likely only code), synthesize a concise summary
       if (!explanationOnly) {
-        explanationOnly = buildSchemaSummary(parsedTables, parsedRelationships);
+        if (isFinalized) {
+          // In query mode, show the SQL code as explanation if no prose
+          explanationOnly = sqlCode ? `Here are the SQL queries:\n\n${sqlCode}` : "I generated the queries above.";
+        } else {
+          explanationOnly = buildSchemaSummary(parsedTables, parsedRelationships);
+        }
       }
       setChat((prev) => [...prev, { role: "ai", text: explanationOnly }]);
     } catch (error) {
@@ -533,6 +549,12 @@ function parseSQLToSchemaAndRelations(rawSql) {
       
 
       <div className="chatbox-input-area">
+        {isFinalized && (
+          <div className="finalized-mode-indicator">
+            <span className="indicator-icon">✓</span>
+            Query Mode Active - Ask questions about your database
+          </div>
+        )}
         {(chat.length === 0 && apiKey) && (
           <>
             <div className="chatbox-header">
