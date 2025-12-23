@@ -35,7 +35,6 @@ export default function QuerySection() {
         <div className="query-info">
           {isFinalized ? (
             <div className="finalized-badge">
-              <span className="badge-icon">✓</span>
               Database Finalized - Query Mode Active
             </div>
           ) : (

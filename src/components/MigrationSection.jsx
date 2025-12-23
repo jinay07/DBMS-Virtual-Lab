@@ -24,7 +24,7 @@ export default function MigrationSection() {
     }
 
   return (
-    <div class="editor-wrapper">
+    <div className="editor-wrapper">
       <Editor
         height="calc(100% - 15px)"
         defaultLanguage="sql"

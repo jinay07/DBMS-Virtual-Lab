@@ -21,7 +21,7 @@
 .sidebar-overlay {
   position: fixed;
   top: 63px; /* Below header */
-  left: 0;
+  left: 350px; /* Start after the sidebar */
   right: 0;
   bottom: 0;
   background-color: transparent; /* Make it transparent instead of dark */
