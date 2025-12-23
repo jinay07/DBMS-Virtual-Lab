@@ -98,6 +98,10 @@ export const DatabaseProvider = ({ children }) => {
   const [isFinalized, setIsFinalized] = useState(false);
   const [finalizedSchema, setFinalizedSchema] = useState('');
   const [generatedQueries, setGeneratedQueries] = useState('');
+  
+  // History state - stores all finalized databases
+  const [history, setHistory] = useState([]);
+  const [currentHistoryId, setCurrentHistoryId] = useState(null);
 
   // NEW: bridge so DiagramSection can prefill ChatBox input
   const [instructionHandler, setInstructionHandler] = useState(null);
@@ -125,14 +129,80 @@ export const DatabaseProvider = ({ children }) => {
     }
   }, [instructionHandler]);
 
+  // Add query to current history item
+  const addQueryToHistory = useCallback((query, description = '') => {
+    if (currentHistoryId) {
+      setHistory(prev => prev.map(item => {
+        if (item.id === currentHistoryId) {
+          return {
+            ...item,
+            queries: [...item.queries, { query, description, timestamp: new Date().toISOString() }],
+            lastModified: new Date().toISOString()
+          };
+        }
+        return item;
+      }));
+    }
+  }, [currentHistoryId]);
+
+  // Load a history item
+  const loadHistoryItem = useCallback((historyId) => {
+    const item = history.find(h => h.id === historyId);
+    if (item) {
+      const formattedCode = formatSQLToLowercase(item.schema);
+      setDatabaseCode(formattedCode);
+      setFinalizedSchema(item.schema);
+      setIsFinalized(true);
+      setCurrentHistoryId(historyId);
+      // Parse and update schema to redraw diagram
+      const parsed = parseDDL(formattedCode);
+      setSchema(parsed);
+      // Load the last query if exists
+      if (item.queries.length > 0) {
+        setGeneratedQueries(item.queries[item.queries.length - 1].query);
+      }
+      setActiveTab('query');
+    }
+  }, [history]);
+
+  // Start a new chat (reset current state)
+  const startNewChat = useCallback(() => {
+    setDatabaseCode('');
+    setSchema({ tables: [], relationships: [] });
+    setIsFinalized(false);
+    setFinalizedSchema('');
+    setGeneratedQueries('');
+    setCurrentHistoryId(null);
+    setActiveTab('diagram');
+  }, []);
+
+  // Extract database name from SQL
+  const extractDatabaseName = useCallback((sql) => {
+    const match = sql.match(/CREATE\s+DATABASE\s+(?:IF\s+NOT\s+EXISTS\s+)?(\w+)/i);
+    return match ? match[1] : 'Untitled Database';
+  }, []);
+
   // Finalize the database schema
   const finalizeDatabaseSchema = useCallback(() => {
     if (databaseCode && !isFinalized) {
+      const dbName = extractDatabaseName(databaseCode);
+      const timestamp = new Date().toISOString();
+      const newHistoryItem = {
+        id: Date.now(),
+        name: dbName,
+        schema: databaseCode,
+        queries: [],
+        createdAt: timestamp,
+        lastModified: timestamp
+      };
+      
+      setHistory(prev => [newHistoryItem, ...prev]);
+      setCurrentHistoryId(newHistoryItem.id);
       setFinalizedSchema(databaseCode);
       setIsFinalized(true);
       setActiveTab('query');
     }
-  }, [databaseCode, isFinalized]);
+  }, [databaseCode, isFinalized, extractDatabaseName]);
 
   return (
     <DatabaseContext.Provider value={{
@@ -148,6 +218,12 @@ export const DatabaseProvider = ({ children }) => {
       finalizeDatabaseSchema,
       generatedQueries,
       setGeneratedQueries,
+      // History
+      history,
+      currentHistoryId,
+      addQueryToHistory,
+      loadHistoryItem,
+      startNewChat,
       // NEW exposed bridge APIs:
       registerInstructionHandler,
       sendInstructionFromDiagram

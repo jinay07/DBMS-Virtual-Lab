@@ -31,6 +31,23 @@
   background-color: #f0f0f0;
 }
 
+.header-btn.disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.header-btn.disabled:hover {
+  background-color: transparent;
+}
+
+.new-chat-btn {
+  position: relative;
+}
+
+.new-chat-btn:not(.disabled):hover {
+  background-color: #f0f0f0;
+}
+
 .logo-btn {
   font-size: 22px;
   font-weight: bold;

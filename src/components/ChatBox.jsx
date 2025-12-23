@@ -10,12 +10,17 @@ const ChatBox = () => {
   const [chat, setChat] = useState([]); // [{role: 'user'|'ai', text: string}]
   const [loading, setLoading] = useState(false);
   const [showScrollDown, setShowScrollDown] = useState(false);
-  const { updateDatabaseCode, updateDatabaseSchema, registerInstructionHandler, isFinalized, finalizedSchema, setGeneratedQueries } = useDatabaseContext();
+  const { updateDatabaseCode, updateDatabaseSchema, registerInstructionHandler, isFinalized, finalizedSchema, setGeneratedQueries, addQueryToHistory, currentHistoryId } = useDatabaseContext();
   const textareaRef = useRef(null);
   const formRef = useRef(null);
   const chatContainerRef = useRef(null);
   const messagesEndRef = useRef(null);
   const [apiKey, setApiKey] = useState(() => getApiKey() ?? "");
+
+  // Clear chat when starting a new chat or loading a history item
+  useEffect(() => {
+    setChat([]);
+  }, [currentHistoryId]);
 
   // Keep only CREATE* statements from a SQL script
   const filterToCreateOnly = (sql) => {
@@ -242,6 +247,8 @@ function parseSQLToSchemaAndRelations(rawSql) {
       if (isFinalized && sqlCode) {
         // In query mode, store the generated queries
         setGeneratedQueries(sqlCode);
+        // Add query to history with the user's question as description
+        addQueryToHistory(sqlCode, messageToSend);
       } else if (sqlCode && !isFinalized) {
         // Only update database code if not in finalized mode
         updateDatabaseCode(sqlCode);
@@ -379,31 +386,6 @@ function parseSQLToSchemaAndRelations(rawSql) {
       }, 100);
     }
   }, [chat]);
-
-  // Add wheel event listener for smoother scrolling
-  useEffect(() => {
-    const handleWheel = (e) => {
-      if (chatContainerRef.current) {
-        const scrollAmount = e.deltaY * 1.5; // Increase scroll speed
-        chatContainerRef.current.scrollTop += scrollAmount;
-        
-        if (e.deltaY !== 0) {
-          e.preventDefault(); // Prevent default only when actually scrolling
-        }
-      }
-    };
-
-    const container = chatContainerRef.current;
-    if (container) {
-      container.addEventListener('wheel', handleWheel, { passive: false });
-    }
-
-    return () => {
-      if (container) {
-        container.removeEventListener('wheel', handleWheel);
-      }
-    };
-  }, []);
 
   const handleOptionClick = (option) => {
     let promptText = '';
@@ -551,7 +533,6 @@ function parseSQLToSchemaAndRelations(rawSql) {
       <div className="chatbox-input-area">
         {isFinalized && (
           <div className="finalized-mode-indicator">
-            <span className="indicator-icon">✓</span>
             Query Mode Active - Ask questions about your database
           </div>
         )}

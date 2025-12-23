@@ -1,9 +1,11 @@
 import React, { useContext } from 'react';
 import '../styles/Header.css';
 import { SidebarContext } from '../context/SidebarContext';
+import { useDatabaseContext } from '../context/DatabaseContext';
 
 const Header = () => {
   const { toggleSidebar } = useContext(SidebarContext);
+  const { isFinalized, startNewChat } = useDatabaseContext();
 
   return (
     <div className="header">
@@ -20,6 +22,17 @@ const Header = () => {
           <line x1="3" y1="12" x2="21" y2="12"></line>
           <line x1="3" y1="6" x2="21" y2="6"></line>
           <line x1="3" y1="18" x2="21" y2="18"></line>
+        </svg>
+      </button>
+      <button 
+        className={`header-btn new-chat-btn ${!isFinalized ? 'disabled' : ''}`}
+        onClick={startNewChat}
+        disabled={!isFinalized}
+        title={isFinalized ? 'Start new chat' : 'Finalize database first'}
+      >
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1" strokeLinecap="round" strokeLinejoin="round">
+          <line x1="12" y1="5" x2="12" y2="19"></line>
+          <line x1="5" y1="12" x2="19" y2="12"></line>
         </svg>
       </button>
       <button className="header-btn theme-btn">
