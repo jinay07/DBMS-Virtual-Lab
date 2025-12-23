@@ -1,4 +1,4 @@
-import React, { createContext, useState, useContext } from 'react';
+import React, { createContext, useState, useContext, useCallback } from 'react';
 
 // Create a context for the database code and schema
 export const DatabaseContext = createContext();
@@ -93,6 +93,11 @@ export const DatabaseProvider = ({ children }) => {
   const [databaseCode, setDatabaseCode] = useState('');
   const [schema, setSchema] = useState({ tables: [], relationships: [] });
   const [activeTab, setActiveTab] = useState('diagram');
+  
+  // Finalized DB state
+  const [isFinalized, setIsFinalized] = useState(false);
+  const [finalizedSchema, setFinalizedSchema] = useState('');
+  const [generatedQueries, setGeneratedQueries] = useState('');
 
   // NEW: bridge so DiagramSection can prefill ChatBox input
   const [instructionHandler, setInstructionHandler] = useState(null);
@@ -103,24 +108,31 @@ export const DatabaseProvider = ({ children }) => {
     const formattedCode = formatSQLToLowercase(code);
     setDatabaseCode(formattedCode);
 
-    if (code) {
-      const parsed = parseDDL(code);
-      setSchema(parsed); // store { tables, relationships }
-      setActiveTab('diagram');
-    }
+    // Don't auto-parse here since ChatBox already parses with parseSQLToSchemaAndRelations
+    // and calls updateDatabaseSchema separately
+    setActiveTab('diagram');
   };
 
   // NEW: allow ChatBox to register a handler that can prefill its input
-  const registerInstructionHandler = (handler) => {
+  const registerInstructionHandler = useCallback((handler) => {
     setInstructionHandler(() => handler); // Store the handler function
-  };
+  }, []);
 
   // NEW: allow DiagramSection to send natural language instruction to ChatBox
-  const sendInstructionFromDiagram = async (instruction) => {
+  const sendInstructionFromDiagram = useCallback(async (instruction) => {
     if (instructionHandler) {
       await instructionHandler(instruction); // Call the registered handler with the instruction
     }
-  };
+  }, [instructionHandler]);
+
+  // Finalize the database schema
+  const finalizeDatabaseSchema = useCallback(() => {
+    if (databaseCode && !isFinalized) {
+      setFinalizedSchema(databaseCode);
+      setIsFinalized(true);
+      setActiveTab('query');
+    }
+  }, [databaseCode, isFinalized]);
 
   return (
     <DatabaseContext.Provider value={{
@@ -130,6 +142,12 @@ export const DatabaseProvider = ({ children }) => {
       updateDatabaseSchema: setSchema, // in case you want to set manually
       activeTab,
       setActiveTab,
+      // Finalized DB state
+      isFinalized,
+      finalizedSchema,
+      finalizeDatabaseSchema,
+      generatedQueries,
+      setGeneratedQueries,
       // NEW exposed bridge APIs:
       registerInstructionHandler,
       sendInstructionFromDiagram
