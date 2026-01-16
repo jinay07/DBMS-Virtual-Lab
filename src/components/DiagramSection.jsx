@@ -20,7 +20,7 @@ export default function DiagramSection() {
   const [draggingBox, setDraggingBox] = useState(null);
   const [boxDragStart, setBoxDragStart] = useState({ x: 0, y: 0 });
   const [boxDragOffset, setBoxDragOffset] = useState({ x: 0, y: 0 });
-  
+
   const [pan, setPan] = useState({ x: 0, y: 0 });
   const [zoom, setZoom] = useState(1);
 
@@ -31,7 +31,7 @@ export default function DiagramSection() {
   const [size, setSize] = useState({ width: 1200, height: 800 });
 
   const [columnMenu, setColumnMenu] = useState(null);
-  
+
   useEffect(() => {
     const update = () => {
       if (!containerRef.current) return;
@@ -46,25 +46,25 @@ export default function DiagramSection() {
   /* ---------------- BEST TABLE POSITIONING ---------------- */
   useEffect(() => {
     if (!hasTables) return;
-  
+
     const tables = schema.tables;
     const rels = schema.relationships || [];
-  
+
     const HEADER = 44;
-    const ROW = 28;
-    const GAP_Y = 10;   //increase vertical gap
-    const GAP_X = 90;  //increase horizontal gap
-    const START_X = 80;
-  
+    const ROW = 38;
+    const GAP_Y = 10;
+    const GAP_X = 100;
+    const START_X = 100;
+
     /* ---------- build graph ---------- */
     const incoming = {};
     const outgoing = {};
-  
+
     tables.forEach(t => {
       incoming[t.name] = new Set();
       outgoing[t.name] = new Set();
     });
-  
+
     rels.forEach(r => {
       const [from] = r.from.split('.');
       const [to] = r.to.split('.');
@@ -73,18 +73,18 @@ export default function DiagramSection() {
         incoming[to]?.add(from);
       }
     });
-  
+
     /* ---------- compute depth (topological, max-parent depth) ---------- */
     const depth = {};
     const indeg = {};
     const queue = [];
-  
+
     tables.forEach(t => {
       indeg[t.name] = incoming[t.name].size;
       depth[t.name] = 0;
       if (indeg[t.name] === 0) queue.push(t.name);
     });
-  
+
     while (queue.length) {
       const cur = queue.shift();
       outgoing[cur].forEach(child => {
@@ -93,7 +93,7 @@ export default function DiagramSection() {
         if (indeg[child] === 0) queue.push(child);
       });
     }
-  
+
     /* ---------- group by layer ---------- */
     const columns = {};
     tables.forEach(t => {
@@ -101,12 +101,12 @@ export default function DiagramSection() {
       if (!columns[d]) columns[d] = [];
       columns[d].push(t);
     });
-  
+
     /* ---------- measure widths ---------- */
-    const AVG_CHAR = 7;
+    const AVG_CHAR = 8.2;
     const ICON_COL = 24;
     const PAD = 32;
-  
+
     const widths = {};
     tables.forEach(t => {
       let maxName = 0;
@@ -115,16 +115,16 @@ export default function DiagramSection() {
         maxName = Math.max(maxName, c.name.length);
         maxType = Math.max(maxType, c.type.length);
       });
-  
+
       widths[t.name] =
         maxName * AVG_CHAR +
         maxType * AVG_CHAR +
         ICON_COL +
         PAD;
     });
-  
+
     const columnWidth = Math.max(...Object.values(widths));
-  
+
     /* ---------- compute column heights ---------- */
     const columnHeights = {};
     Object.keys(columns).forEach(layer => {
@@ -135,13 +135,13 @@ export default function DiagramSection() {
       });
       columnHeights[layer] = h;
     });
-  
+
     const maxColumnHeight = Math.max(...Object.values(columnHeights));
-  
+
     /* ---------- position tables (VERTICALLY CENTERED PER COLUMN) ---------- */
     const next = {};
     let maxX = 0;
-  
+
     Object.keys(columns)
       .map(Number)
       .sort((a, b) => a - b)
@@ -149,52 +149,58 @@ export default function DiagramSection() {
         const col = columns[layer];
         const colHeight = columnHeights[layer];
         let y = (maxColumnHeight - colHeight) / 2;
-  
+
         const x = START_X + layer * (columnWidth + GAP_X);
-  
+
         col.forEach(t => {
           const height = HEADER + (t.columns?.length || 0) * ROW + 12;
-  
+
           next[t.name] = {
             x,
             y,
             width: widths[t.name],
             height
           };
-  
+
           y += height + GAP_Y;
         });
-  
+
         maxX = Math.max(maxX, x);
       });
-  
+
     setTablePositions(next);
-  
+
     /* ---------- auto-center + zoom ---------- */
-    const margin = 20;
+    const margin = 8;
     const footerHeight = 45; //your diagram-footer height
     const vals = Object.values(next);
     // bounds
-    const boundLeft   = Math.min(...vals.map(p => p.x));
-    const boundTop    = Math.min(...vals.map(p => p.y));
-    const boundRight  = Math.max(...vals.map(p => p.x + p.width));
+    const boundLeft = Math.min(...vals.map(p => p.x));
+    const boundTop = Math.min(...vals.map(p => p.y));
+    const boundRight = Math.max(...vals.map(p => p.x + p.width));
     const boundBottom = Math.max(...vals.map(p => p.y + p.height));
     const boundsW = (boundRight - boundLeft) + margin * 2;
     const boundsH = (boundBottom - boundTop) + margin * 2;
     const usableHeight = size.height - footerHeight;
-    // fit scale
-    const fitScale = Math.min(
+    // fit scale - Ensure everything fits in the viewport
+    let fitScale = Math.min(
       1,
       size.width / boundsW,
       usableHeight / boundsH
     );
+
+    // If 5 or fewer tables, cap the maximum size to 0.85 so they don't look overly big
+    if (tables.length <= 5) {
+      fitScale = Math.min(fitScale, 0.85);
+    }
+
     setZoom(fitScale);
     // center inside usable area
     setPan({
       x: (size.width - boundsW * fitScale) / 2 - boundLeft * fitScale + margin * fitScale,
-      y: (usableHeight - boundsH * fitScale) / 2 - boundTop  * fitScale + margin * fitScale
+      y: (usableHeight - boundsH * fitScale) / 2 - boundTop * fitScale + margin * fitScale
     });
-  }, [schema, hasTables, size]);   
+  }, [schema, hasTables, size]);
 
   /* ---------------- PAN ---------------- */
   const onContainerDown = (e) => {
@@ -212,7 +218,7 @@ export default function DiagramSection() {
     };
     e.currentTarget.setPointerCapture(e.pointerId);
   };
-  
+
   /* ---------------- TABLE DRAG ---------------- */
   const onTableDown = (e, name) => {
     setColumnMenu(null);
@@ -257,7 +263,7 @@ export default function DiagramSection() {
         panDrag.current = null;
         containerRef.current?.releasePointerCapture(e.pointerId);
       }
-    };    
+    };
 
     window.addEventListener('pointermove', move);
     window.addEventListener('pointerup', up);
@@ -277,7 +283,7 @@ export default function DiagramSection() {
     const rect = containerRef.current.getBoundingClientRect();
     const cx = e.clientX - rect.left;
     const cy = e.clientY - rect.top;
-  
+
     // RELIABLE detection
     const isTouchpad = Math.abs(e.deltaY) < 50;
     const speed = isTouchpad ? 0.009 : 0.0012;
@@ -293,8 +299,8 @@ export default function DiagramSection() {
       x: cx - wx * nextZoom,
       y: cy - wy * nextZoom
     });
-  };  
-  
+  };
+
   useEffect(() => {
     const blockBrowserZoom = (e) => {
       if (e.ctrlKey) {
@@ -318,8 +324,8 @@ export default function DiagramSection() {
     const fi = schema.tables.find(t => t.name === ft)?.columns.findIndex(c => c.name === fc) ?? 0;
     const ti = schema.tables.find(t => t.name === tt)?.columns.findIndex(c => c.name === tc) ?? 0;
 
-    const ay = a.y + 44 + fi * 28 + 14;
-    const by = b.y + 44 + ti * 28 + 14;
+    const ay = a.y + 44 + fi * 38 + 20;
+    const by = b.y + 44 + ti * 38 + 20;
 
     const ax = a.x + a.width;
     const bx = b.x;
@@ -333,28 +339,28 @@ export default function DiagramSection() {
   useEffect(() => {
     if (hasTables || welcomeBoxes) return;
     if (!containerRef.current) return;
-  
+
     const w = size.width;
     const h = size.height;
-  
+
     const cx = Math.round(w / 2);
     const cy = Math.round(h / 2);
-  
+
     const b1 = { w: 170, h: 52, text: 'Build' };
     const b2 = { w: 190, h: 52, text: 'Your' };
     const b3 = { w: 300, h: 56, text: 'Database' };
-  
+
     const GAP = 43;
     const staggerX = [-180, -60, 40];
     const stackTotalHeight = b1.h + b2.h + b3.h + GAP * 2;
     const startY = -Math.round(stackTotalHeight / 2);
-  
+
     const initial = {
       b1: { x: staggerX[0], y: startY, ...b1 },
       b2: { x: staggerX[1], y: startY + b1.h + GAP, ...b2 },
       b3: { x: staggerX[2], y: startY + b1.h + GAP + b2.h + GAP, ...b3 }
     };
-  
+
     const lefts = [initial.b1.x, initial.b2.x, initial.b3.x];
     const rights = [
       initial.b1.x + initial.b1.w,
@@ -367,32 +373,32 @@ export default function DiagramSection() {
       initial.b2.y + initial.b2.h,
       initial.b3.y + initial.b3.h
     ];
-  
+
     const groupLeft = Math.min(...lefts);
     const groupRight = Math.max(...rights);
     const groupTop = Math.min(...tops);
     const groupBottom = Math.max(...bottoms);
-  
+
     const shiftX = cx - (groupLeft + (groupRight - groupLeft) / 2) - 100;
     const shiftY = cy - (groupTop + (groupBottom - groupTop) / 2) - 160;
-  
+
     setWelcomeBoxes({
       b1: { ...initial.b1, x: initial.b1.x + shiftX, y: initial.b1.y + shiftY },
       b2: { ...initial.b2, x: initial.b2.x + shiftX, y: initial.b2.y + shiftY },
       b3: { ...initial.b3, x: initial.b3.x + shiftX, y: initial.b3.y + shiftY }
     });
-  }, [hasTables, size, welcomeBoxes]);  
-  
+  }, [hasTables, size, welcomeBoxes]);
+
   useEffect(() => {
     if (!draggingBox) return;
-  
+
     const onMove = (e) => {
       const dx = e.clientX - boxDragStart.x;
       const dy = e.clientY - boxDragStart.y;
-  
+
       setWelcomeBoxes(prev => {
         if (!prev) return prev;
-  
+
         return {
           ...prev,
           [draggingBox]: {
@@ -403,21 +409,21 @@ export default function DiagramSection() {
         };
       });
     };
-  
+
     const onUp = () => {
       setDraggingBox(null);
     };
-  
+
     window.addEventListener('mousemove', onMove);
     window.addEventListener('mouseup', onUp);
     window.addEventListener('blur', onUp);
-  
+
     return () => {
       window.removeEventListener('mousemove', onMove);
       window.removeEventListener('mouseup', onUp);
       window.removeEventListener('blur', onUp);
     };
-  }, [draggingBox, boxDragStart, boxDragOffset]);  
+  }, [draggingBox, boxDragStart, boxDragOffset]);
 
   const connectorPathBetween = (a, b) => {
     if (!a || !b) return '';
@@ -432,14 +438,14 @@ export default function DiagramSection() {
   const onWelcomeBoxDown = (e, id) => {
     e.stopPropagation();
     e.preventDefault();
-  
+
     setDraggingBox(id);
     setBoxDragStart({ x: e.clientX, y: e.clientY });
     setBoxDragOffset({
       x: welcomeBoxes[id].x,
       y: welcomeBoxes[id].y
     });
-  };  
+  };
 
   /* ---------------- CLOSE COLUMN OPTION MENU ---------------- */
 
@@ -449,7 +455,7 @@ export default function DiagramSection() {
     window.addEventListener('pointerdown', close);
     return () => window.removeEventListener('pointerdown', close);
   }, [columnMenu]);
-  
+
 
   /* ---------------- ICONS ---------------- */
   const getIcons = (c) => {
@@ -460,6 +466,18 @@ export default function DiagramSection() {
     if (!c.pk && !c.identity) i.push(c.nullable ? '◇' : '◆');
     return i.join(' ');
   };
+
+  /* ---------------- ANIMATION SEQUENCE ---------------- */
+  const [showLines, setShowLines] = useState(false);
+  useEffect(() => {
+    if (hasTables) {
+      setShowLines(false);
+      const timer = setTimeout(() => setShowLines(true), 325);
+      return () => clearTimeout(timer);
+    } else {
+      setShowLines(false);
+    }
+  }, [hasTables, schema]);
 
   return (
     <div
@@ -480,7 +498,7 @@ export default function DiagramSection() {
         {/* CONNECTORS */}
         {hasTables && schema.relationships && (
           <svg
-            className="diagram-svg"
+            className={`diagram-svg ${showLines ? 'show-lines' : ''}`}
             width={size.width}
             height={size.height}
           >
@@ -492,14 +510,18 @@ export default function DiagramSection() {
 
         {/* TABLES */}
         <div className="tables-container">
-          {hasTables && schema.tables.map(t => {
+          {hasTables && schema.tables.map((t) => {
             const p = tablePositions[t.name];
             if (!p) return null;
             return (
               <div
                 key={t.name}
                 className="table-card"
-                style={{ left: p.x, top: p.y, width: p.width }}
+                style={{
+                  left: p.x,
+                  top: p.y,
+                  width: p.width
+                }}
                 onPointerDown={(e) => onTableDown(e, t.name)}
               >
                 <div className="table-header">
@@ -512,8 +534,8 @@ export default function DiagramSection() {
                       className={
                         'table-row' +
                         (columnMenu &&
-                        columnMenu.tableName === t.name &&
-                        columnMenu.column.name === c.name
+                          columnMenu.tableName === t.name &&
+                          columnMenu.column.name === c.name
                           ? ' column-active'
                           : '')}
                       key={i}
@@ -535,8 +557,8 @@ export default function DiagramSection() {
                               : rowRect.left - containerRect.left - MENU_WIDTH - GAP,
                           y: rowRect.top - containerRect.top
                         });
-                      }}                      
-                    >                  
+                      }}
+                    >
                       <span className="column-constraints">{getIcons(c)}</span>
                       <span className="column-name">{c.name}</span>
                       <span className="column-type">{c.type}</span>
@@ -554,12 +576,12 @@ export default function DiagramSection() {
         <div className="welcome-overlay" aria-hidden>
           <svg className="welcome-overlay-svg" width="100%" height="100%" pointerEvents="none">
             <path d={connectorPathBetween(welcomeBoxes.b1, welcomeBoxes.b2)}
-                  stroke="#cfcfcf" strokeWidth="2" fill="none" strokeLinecap="round" strokeDasharray="2 2" />
+              stroke="#cfcfcf" strokeWidth="2" fill="none" strokeLinecap="round" strokeDasharray="2 2" />
             <path d={connectorPathBetween(welcomeBoxes.b2, welcomeBoxes.b3)}
-                  stroke="#cfcfcf" strokeWidth="2" fill="none" strokeLinecap="round" strokeDasharray="2 2" />
+              stroke="#cfcfcf" strokeWidth="2" fill="none" strokeLinecap="round" strokeDasharray="2 2" />
           </svg>
 
-          {['b1','b2','b3'].map(id => {
+          {['b1', 'b2', 'b3'].map(id => {
             const b = welcomeBoxes[id];
             if (!b) return null;
             return (

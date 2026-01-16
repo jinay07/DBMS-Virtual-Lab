@@ -9,8 +9,8 @@ export default function QuerySection() {
   const value = isFinalized && generatedQueries
     ? `-- Generated SQL Queries\n-- Ask questions about your database to generate queries\n\n${generatedQueries.trim()}`
     : isFinalized
-    ? '-- Generated SQL Queries\n-- Ask questions about your database to generate queries'
-    : '-- Database not finalized yet\n-- Click "Finalize DB" to lock the schema and enable query generation';
+      ? '-- Generated SQL Queries\n-- Ask questions about your database to generate queries'
+      : '-- Database not finalized yet\n-- Click "Finalize DB" to lock the schema and enable query generation';
 
   function handleEditorWillMount(monaco) {
     monaco.editor.defineTheme("finalized-theme", {
@@ -18,7 +18,7 @@ export default function QuerySection() {
       inherit: true,
       rules: [],
       colors: {
-        "editor.background": "#f0f9ff", // Light blue background to indicate finalized state
+        "editor.background": "#f8f8f8", // Light blue background to indicate finalized state
       },
     });
   }
@@ -43,7 +43,7 @@ export default function QuerySection() {
             </div>
           )}
         </div>
-        <button 
+        <button
           className={`finalize-btn ${isFinalized ? 'finalized' : ''}`}
           onClick={handleFinalizeClick}
           disabled={!databaseCode || isFinalized}
@@ -51,7 +51,7 @@ export default function QuerySection() {
           {isFinalized ? 'Database Finalized' : 'Finalize DB'}
         </button>
       </div>
-      
+
       <div className="editor-wrapper">
         <Editor
           height="calc(100% - 15px)"
@@ -70,10 +70,10 @@ export default function QuerySection() {
           }}
           options={{
             readOnly: true,
-            automaticLayout: false,
+            automaticLayout: true,
             wordWrap: 'on',
             minimap: { enabled: false },
-            fontSize: 12,
+            fontSize: 13,
             cursorBlinking: 'solid',
             cursorStyle: 'line',
             cursorWidth: 2,

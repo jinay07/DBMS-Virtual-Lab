@@ -12,7 +12,8 @@
 }
 
 .sidebar-visible .left-panel {
-  margin-left: 350px; /* Updated to match the new sidebar width of 350px */
+  margin-left: 350px;
+  /* Updated to match the new sidebar width of 350px */
 }
 
 .panel-content {
@@ -39,17 +40,17 @@ h2 {
   font-size: 0.9rem;
 }
 
-@media (max-width: 768px) {
+@media (max-width: 1024px) {
   .left-panel {
     width: 100%;
     min-width: auto;
-    height: 50%;
+    height: 100%;
     border-right: none;
-    border-bottom: 1px solid #e0e0e0;
+    border-bottom: none;
   }
-  
+
   .sidebar-visible .left-panel {
     margin-left: 0;
     transform: translateX(100%);
   }
-} 
+}
