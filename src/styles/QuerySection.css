@@ -9,8 +9,8 @@
   justify-content: space-between;
   align-items: center;
   padding: 15px 20px;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  border-bottom: 2px solid #5568d3;
+  background: #f9f9f9;
+  /* border-bottom: 1px solid #e0e0e0; */
 }
 
 .query-info {
@@ -23,10 +23,9 @@
   gap: 8px;
   padding: 8px 16px;
   background: rgba(255, 255, 255, 0.2);
-  border: 1px solid rgba(255, 255, 255, 0.3);
+  border: 1px solid rgba(0, 0, 0, 0.3);
   border-radius: 20px;
-  color: white;
-  font-weight: 600;
+  color: #0a0a0a;
   font-size: 14px;
   backdrop-filter: blur(10px);
 }
@@ -43,18 +42,16 @@
 }
 
 .not-finalized-message {
-  color: rgba(255, 255, 255, 0.9);
+  color: #0a0a0a;
   font-size: 14px;
-  font-weight: 500;
 }
 
 .finalize-btn {
   padding: 10px 24px;
   background: white;
-  color: #667eea;
+  color: #000000;
   border: none;
   border-radius: 8px;
-  font-weight: 600;
   font-size: 14px;
   cursor: pointer;
   transition: all 0.3s ease;
@@ -64,7 +61,7 @@
 .finalize-btn:hover:not(:disabled) {
   transform: translateY(-2px);
   box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25);
-  background: #f8f9ff;
+  background: #ffffff;
 }
 
 .finalize-btn:disabled {
@@ -74,8 +71,8 @@
 
 .finalize-btn.finalized {
   background: rgba(255, 255, 255, 0.2);
-  color: white;
-  border: 1px solid rgba(255, 255, 255, 0.3);
+  color: rgb(0, 0, 0);
+  border: 1px solid rgba(0, 0, 0, 0.3);
 }
 
 .editor-wrapper {

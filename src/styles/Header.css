@@ -54,7 +54,9 @@
   color: #ff6b6b;
 }
 
-.info-btn svg, .menu-btn svg, .theme-btn svg {
+.info-btn svg,
+.menu-btn svg,
+.theme-btn svg {
   width: 20px;
   height: 20px;
   stroke: #666;
@@ -118,6 +120,7 @@
     opacity: 0;
     transform: translateY(-10px);
   }
+
   to {
     opacity: 1;
     transform: translateY(0);
@@ -186,7 +189,7 @@
 }
 
 /* Responsive */
-@media (max-width: 768px) {
+@media (max-width: 1024px) {
   .header {
     padding: 10px 16px;
   }

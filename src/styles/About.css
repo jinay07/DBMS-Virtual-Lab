@@ -2,6 +2,10 @@
 /* This file extends Home.css with About page specific styles */
 
 /* About Hero Section */
+.body {
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+}
+
 .about-hero {
   min-height: 50vh;
   display: flex;
@@ -113,11 +117,9 @@
 .vision-block {
   text-align: center;
   padding: 4rem 2rem;
-  background: linear-gradient(
-    135deg,
-    rgba(255, 213, 212, 0.15) 0%,
-    rgba(255, 235, 235, 0.2) 100%
-  );
+  background: linear-gradient(135deg,
+      rgba(255, 213, 212, 0.15) 0%,
+      rgba(255, 235, 235, 0.2) 100%);
   border-radius: 20px;
   margin-bottom: 4rem;
 }
@@ -177,12 +179,10 @@
   left: -100%;
   width: 100%;
   height: 100%;
-  background: linear-gradient(
-    90deg,
-    transparent,
-    rgba(255, 255, 255, 0.12),
-    transparent
-  );
+  background: linear-gradient(90deg,
+      transparent,
+      rgba(255, 255, 255, 0.12),
+      transparent);
   transition: left 0.5s ease;
 }
 
@@ -250,11 +250,9 @@
 .about-mission {
   text-align: center;
   padding: 4rem 2rem;
-  background: linear-gradient(
-    135deg,
-    rgba(165, 12, 34, 0.08) 0%,
-    rgba(255, 213, 212, 0.12) 100%
-  );
+  background: linear-gradient(135deg,
+      rgba(165, 12, 34, 0.08) 0%,
+      rgba(255, 213, 212, 0.12) 100%);
   border-radius: 20px;
   margin-bottom: 4rem;
   position: relative;
@@ -269,16 +267,12 @@
   right: 0;
   bottom: 0;
   background:
-    radial-gradient(
-      circle at 20% 50%,
+    radial-gradient(circle at 20% 50%,
       rgba(165, 12, 34, 0.1) 0%,
-      transparent 50%
-    ),
-    radial-gradient(
-      circle at 80% 80%,
+      transparent 50%),
+    radial-gradient(circle at 80% 80%,
       rgba(255, 213, 212, 0.15) 0%,
-      transparent 50%
-    );
+      transparent 50%);
   pointer-events: none;
 }
 
@@ -298,6 +292,7 @@
     opacity: 0;
     transform: translateY(50px);
   }
+
   to {
     opacity: 1;
     transform: translateY(0);

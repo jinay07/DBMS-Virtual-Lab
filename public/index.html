@@ -25,6 +25,27 @@
       Learn how to configure a non-root public URL by running `npm run build`.
     -->
     <title>React App</title>
+    
+    <!-- Suppress ResizeObserver error from Monaco Editor -->
+    <script>
+      // Override console.error to filter out ResizeObserver errors
+      const originalError = console.error;
+      console.error = function(...args) {
+        if (args[0] && typeof args[0] === 'string' && args[0].includes('ResizeObserver loop')) {
+          return;
+        }
+        originalError.apply(console, args);
+      };
+      
+      // Suppress error in window error handler
+      window.addEventListener('error', function(e) {
+        if (e.message && e.message.includes('ResizeObserver loop')) {
+          e.stopImmediatePropagation();
+          e.preventDefault();
+          return false;
+        }
+      }, true);
+    </script>
   </head>
   <body>
     <noscript>You need to enable JavaScript to run this app.</noscript>
