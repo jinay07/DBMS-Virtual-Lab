@@ -1,51 +1,68 @@
 import React, { useContext } from 'react';
+import { useNavigate } from 'react-router-dom';
 import '../styles/Header.css';
 import { SidebarContext } from '../context/SidebarContext';
 import { useDatabaseContext } from '../context/DatabaseContext';
+import { useAuth } from '../context/AuthContext';
 
 const Header = () => {
   const { toggleSidebar } = useContext(SidebarContext);
   const { isFinalized, startNewChat } = useDatabaseContext();
+  const { logout } = useAuth();
+  const navigate = useNavigate();
+
+  const handleLogout = async () => {
+    try {
+      await logout();
+      navigate('/');
+    } catch (error) {
+      console.error("Logout error:", error);
+    }
+  };
 
   return (
     <div className="header">
-      <button className="header-btn logo-btn">#</button>
-      <button className="header-btn info-btn">
+      <button
+        className="header-btn"
+        onClick={() => navigate('/')}
+        title="Home"
+      >
         <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-          <circle cx="12" cy="12" r="10"></circle>
-          <line x1="12" y1="16" x2="12" y2="12"></line>
-          <line x1="12" y1="8" x2="12.01" y2="8"></line>
+          <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
+          <polyline points="9 22 9 12 15 12 15 22"></polyline>
         </svg>
       </button>
-      <button className="header-btn menu-btn" onClick={toggleSidebar}>
+
+      <button className="header-btn menu-btn" onClick={toggleSidebar} title="Toggle Sidebar">
         <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
           <line x1="3" y1="12" x2="21" y2="12"></line>
           <line x1="3" y1="6" x2="21" y2="6"></line>
           <line x1="3" y1="18" x2="21" y2="18"></line>
         </svg>
       </button>
-      <button 
+
+      <button
         className={`header-btn new-chat-btn ${!isFinalized ? 'disabled' : ''}`}
         onClick={startNewChat}
         disabled={!isFinalized}
-        title={isFinalized ? 'Start new chat' : 'Finalize database first'}
+        title={isFinalized ? 'Start New Chat' : 'Finalize database first'}
       >
         <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1" strokeLinecap="round" strokeLinejoin="round">
           <line x1="12" y1="5" x2="12" y2="19"></line>
           <line x1="5" y1="12" x2="19" y2="12"></line>
         </svg>
       </button>
-      <button className="header-btn theme-btn">
+
+      <button
+        className="header-btn"
+        onClick={handleLogout}
+        style={{ marginLeft: 'auto' }}
+        title="Log Out"
+      >
         <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-          <circle cx="12" cy="12" r="5"></circle>
-          <line x1="12" y1="1" x2="12" y2="3"></line>
-          <line x1="12" y1="21" x2="12" y2="23"></line>
-          <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
-          <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
-          <line x1="1" y1="12" x2="3" y2="12"></line>
-          <line x1="21" y1="12" x2="23" y2="12"></line>
-          <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
-          <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+          <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+          <polyline points="16 17 21 12 16 7"></polyline>
+          <line x1="21" y1="12" x2="9" y2="12"></line>
         </svg>
       </button>
     </div>

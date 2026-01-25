@@ -1,0 +1,2 @@
+Client id: 1024311609724-901k48l5o067fpcqhsmkubik8hj4al6c.apps.googleusercontent.com
+Client secret: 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

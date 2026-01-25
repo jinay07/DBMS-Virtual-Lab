@@ -8,17 +8,23 @@ export const SidebarProvider = ({ children }) => {
   const [sidebarVisible, setSidebarVisible] = useState(false);
 
   // Function to toggle sidebar visibility
-  const toggleSidebar = () => {
-    setSidebarVisible(!sidebarVisible);
-  };
+  const toggleSidebar = React.useCallback(() => {
+    setSidebarVisible(prev => !prev);
+  }, []);
 
   // Close sidebar
-  const closeSidebar = () => {
+  const closeSidebar = React.useCallback(() => {
     setSidebarVisible(false);
-  };
+  }, []);
+
+  const value = React.useMemo(() => ({
+    sidebarVisible,
+    toggleSidebar,
+    closeSidebar
+  }), [sidebarVisible, toggleSidebar, closeSidebar]);
 
   return (
-    <SidebarContext.Provider value={{ sidebarVisible, toggleSidebar, closeSidebar }}>
+    <SidebarContext.Provider value={value}>
       {children}
     </SidebarContext.Provider>
   );
