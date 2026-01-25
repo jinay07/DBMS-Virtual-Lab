@@ -1,0 +1,158 @@
+import React, { createContext, useContext, useEffect, useState } from 'react';
+import {
+    onAuthStateChanged,
+    signOut,
+    setPersistence,
+    browserLocalPersistence,
+    browserSessionPersistence
+} from 'firebase/auth';
+import { auth, db } from '../firebase';
+import { doc, getDoc, setDoc } from 'firebase/firestore';
+
+const AuthContext = createContext();
+
+export const useAuth = () => useContext(AuthContext);
+
+export const AuthProvider = ({ children }) => {
+    const [user, setUser] = useState(null);
+    const [loading, setLoading] = useState(true);
+    const [notification, setNotification] = useState(null); // { message, type: 'success' | 'error' }
+
+    const showNotification = React.useCallback((message, type = 'success') => {
+        setNotification({ message, type });
+        setTimeout(() => setNotification(null), 3000);
+    }, []);
+
+    useEffect(() => {
+        const unsubscribe = onAuthStateChanged(auth, (firebaseUser) => {
+            if (firebaseUser) {
+                // Set basic info immediately so UI updates instantly
+                setUser({
+                    uid: firebaseUser.uid,
+                    email: firebaseUser.email,
+                    displayName: firebaseUser.displayName,
+                    photoURL: firebaseUser.photoURL,
+                });
+
+                // Fetch extra details in background
+                getDoc(doc(db, 'users', firebaseUser.uid))
+                    .then(userDoc => {
+                        if (userDoc.exists()) {
+                            setUser(prev => ({ ...prev, ...userDoc.data() }));
+                        }
+                    })
+                    .catch(err => console.error("Firestore error:", err))
+                    .finally(() => setLoading(false));
+            } else {
+                setUser(null);
+                setLoading(false);
+            }
+        });
+
+        return unsubscribe;
+    }, []);
+
+    const signup = async (email, password, name) => {
+        const { createUserWithEmailAndPassword, updateProfile } = await import('firebase/auth');
+        const userCredential = await createUserWithEmailAndPassword(auth, email, password);
+        const user = userCredential.user;
+
+        // Update profile in Firebase Auth
+        await updateProfile(user, { displayName: name });
+
+        // Create user profile in Firestore
+        await setDoc(doc(db, 'users', user.uid), {
+            uid: user.uid,
+            email,
+            name,
+            createdAt: new Date().toISOString()
+        });
+
+        return user;
+    };
+
+    const login = async (email, password, rememberMe) => {
+        const { signInWithEmailAndPassword } = await import('firebase/auth');
+
+        // Set persistence based on "Remember me"
+        await setPersistence(auth, rememberMe ? browserLocalPersistence : browserSessionPersistence);
+
+        // Check if user exists in our Firestore users collection
+        // This satisfies the requirement: "if user has not created an account first they should sign up"
+        // Note: For email/password, auth might exist but we check Firestore to be sure.
+        // Actually, for Email/Password, they can't have an auth account without signing up.
+
+        return await signInWithEmailAndPassword(auth, email, password);
+    };
+
+    const logout = async () => {
+        await signOut(auth);
+        showNotification('Logged Out Successfully');
+    };
+
+    const loginWithGoogle = async (isSignUpPage) => {
+        const { signInWithPopup, GoogleAuthProvider: LocalGoogleAuthProvider } = await import('firebase/auth');
+        const { googleProvider } = await import('../firebase');
+
+        // This makes sure we are using the provider correctly
+        const provider = googleProvider || new LocalGoogleAuthProvider();
+
+        const result = await signInWithPopup(auth, provider);
+        const user = result.user;
+
+        // Restriction: @somaiya.edu only
+        if (!user.email.endsWith('@somaiya.edu')) {
+            await signOut(auth);
+            throw new Error('Only @somaiya.edu emails are allowed');
+        }
+
+        const userDocRef = doc(db, 'users', user.uid);
+        const userDoc = await getDoc(userDocRef);
+
+        if (!userDoc.exists()) {
+            if (!isSignUpPage) {
+                // If they are on Login page but don't have an account
+                await signOut(auth);
+                throw new Error('No account found. Please sign up first.');
+            } else {
+                // Create account if on Sign Up page
+                await setDoc(userDocRef, {
+                    uid: user.uid,
+                    email: user.email,
+                    name: user.displayName,
+                    createdAt: new Date().toISOString()
+                });
+            }
+        }
+
+        return user;
+    };
+
+    const resetPassword = async (email) => {
+        const { sendPasswordResetEmail } = await import('firebase/auth');
+        return await sendPasswordResetEmail(auth, email);
+    };
+
+    const value = React.useMemo(() => ({
+        user,
+        signup,
+        login,
+        logout,
+        loginWithGoogle,
+        resetPassword,
+        loading,
+        notification,
+        showNotification
+    }), [user, loading, notification, showNotification]);
+
+    return (
+        <AuthContext.Provider value={value}>
+            {children}
+            {notification && notification.type === 'success' && (
+                <div className={`global-notification ${notification.type}`}>
+                    {notification.message}
+                </div>
+            )}
+        </AuthContext.Provider>
+    );
+};

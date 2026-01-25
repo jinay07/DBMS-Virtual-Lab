@@ -54,12 +54,16 @@
   color: #ff6b6b;
 }
 
-.info-btn svg,
-.menu-btn svg,
-.theme-btn svg {
+.header-btn svg {
   width: 20px;
   height: 20px;
   stroke: #666;
+  stroke-width: 2;
+  transition: stroke 0.2s ease;
+}
+
+.header-btn:hover svg {
+  stroke: #333;
 }
 
 .theme-btn {
@@ -173,19 +177,6 @@
   width: 18px;
   height: 18px;
   stroke: #666;
-}
-
-.logout-btn {
-  color: #d32f2f;
-  border-radius: 0 0 8px 8px;
-}
-
-.logout-btn svg {
-  stroke: #d32f2f;
-}
-
-.logout-btn:hover {
-  background-color: #ffebee;
 }
 
 /* Responsive */

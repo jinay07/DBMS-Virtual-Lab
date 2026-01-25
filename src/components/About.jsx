@@ -1,156 +1,27 @@
 import React, { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
+import { useAuth } from '../context/AuthContext';
 import '../styles/About.css';
 import logo from '../kjsieit-logo.svg';
 import collegeBuilding from '../college-building.png';
 import labSetup from '../lab-setup.png';
 
 const About = () => {
-  const [cursorPos, setCursorPos] = useState({ x: 0, y: 0 });
-  const [followerPos, setFollowerPos] = useState({ x: 0, y: 0 });
-  const [particles, setParticles] = useState([]);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
-  const [lastCursorParticleTime, setLastCursorParticleTime] = useState(0);
-
-  useEffect(() => {
-    const autoGenerateParticles = setInterval(() => {
-      const particleCount = Math.floor(Math.random() * 2) + 2;
-      for (let i = 0; i < particleCount; i++) {
-        const x = Math.random() * window.innerWidth;
-        const y = Math.random() * window.innerHeight;
-        createParticle(x, y, true);
-      }
-    }, 1000);
-
-    return () => clearInterval(autoGenerateParticles);
-  }, []);
-
-  useEffect(() => {
-    const handleMouseMove = (e) => {
-      setCursorPos({ x: e.clientX, y: e.clientY });
-
-      setTimeout(() => {
-        setFollowerPos({ x: e.clientX, y: e.clientY });
-      }, 100);
-
-      const now = Date.now();
-      if (now - lastCursorParticleTime > 200 && Math.random() > 0.88) {
-        createParticle(e.clientX, e.clientY, false);
-        setLastCursorParticleTime(now);
-      }
-    };
-
-    document.addEventListener('mousemove', handleMouseMove);
-    return () => {
-      document.removeEventListener('mousemove', handleMouseMove);
-    };
-  }, [lastCursorParticleTime]);
-
-  const createParticle = (x, y, isAuto = false) => {
-    const particleTypes = [
-      { type: 'circle', isText: false },
-      { type: 'square', isText: false },
-      { type: 'triangle', isText: false },
-      { type: 'dot', isText: false },
-      { type: 'pk', isText: true, text: 'PK' },
-      { type: 'fk', isText: true, text: 'FK' },
-      { type: 'unique', isText: true, text: 'UNIQUE' },
-      { type: 'not-null', isText: true, text: 'NOT NULL' },
-      { type: 'table', isText: true, text: '▦' },
-      { type: 'database', isText: true, text: '⚡' },
-      { type: 'key', isText: true, text: '🔑' },
-      { type: 'index', isText: true, text: 'IDX' },
-      { type: 'constraint', isText: true, text: 'CHECK' },
-      { type: 'auto-inc', isText: true, text: 'AI' },
-      { type: 'default', isText: true, text: 'DEFAULT' },
-    ];
-
-    const colors = [
-      'rgba(165, 12, 34, 0.95)',
-      'rgba(185, 32, 54, 0.95)',
-      'rgba(145, 0, 24, 0.95)',
-      'rgba(205, 42, 64, 0.95)',
-    ];
-
-    const randomParticle =
-      particleTypes[Math.floor(Math.random() * particleTypes.length)];
-    const randomColor = colors[Math.floor(Math.random() * colors.length)];
-
-    const newParticle = {
-      id: Date.now() + Math.random(),
-      x,
-      y,
-      delay: Math.random() * 0.2,
-      type: randomParticle.type,
-      isText: randomParticle.isText,
-      text: randomParticle.text || '',
-      color: randomColor,
-      isAuto: isAuto,
-      rotation: Math.random() * 360,
-      size: isAuto ? Math.random() * 10 + 8 : Math.random() * 8 + 6,
-    };
-
-    setParticles((prev) => [...prev, newParticle]);
-
-    setTimeout(() => {
-      setParticles((prev) => prev.filter((p) => p.id !== newParticle.id));
-    }, isAuto ? 5000 : 4000);
-  };
-
-  const renderParticle = (particle) => {
-    const size = particle.size;
-
-    if (particle.isText) {
-      return (
-        <span
-          style={{
-            fontSize: `${size}px`,
-            fontWeight: 'bold',
-            color: particle.color,
-            textShadow: `0 0 ${size / 2}px ${particle.color}`,
-            transform: `rotate(${particle.rotation}deg)`,
-          }}
-        >
-          {particle.text}
-        </span>
-      );
-    }
-
-    const shapeStyles = {
-      width: `${size}px`,
-      height: `${size}px`,
-      background: particle.color,
-      boxShadow: `0 0 ${size}px ${particle.color}`,
-    };
-
-    if (particle.type === 'circle' || particle.type === 'dot') {
-      return <div style={{ ...shapeStyles, borderRadius: '50%' }} />;
-    }
-
-    if (particle.type === 'square') {
-      return <div style={{ ...shapeStyles, borderRadius: '2px' }} />;
-    }
-
-    if (particle.type === 'triangle') {
-      return (
-        <div
-          style={{
-            width: 0,
-            height: 0,
-            borderLeft: `${size / 2}px solid transparent`,
-            borderRight: `${size / 2}px solid transparent`,
-            borderBottom: `${size}px solid particle.color`,
-            filter: `drop-shadow(0 0 ${size}px ${particle.color})`,
-          }}
-        />
-      );
-    }
-
-    return null;
-  };
+  const { user, logout } = useAuth();
+  const navigate = useNavigate();
 
   const toggleMobileMenu = () => {
     setIsMobileMenuOpen(!isMobileMenuOpen);
+  };
+
+  const handleLogout = async () => {
+    try {
+      await logout();
+      navigate('/');
+    } catch (error) {
+      console.error("Logout error:", error);
+    }
   };
 
   return (
@@ -159,33 +30,6 @@ const About = () => {
       <div className="gradient-orb orb-1"></div>
       <div className="gradient-orb orb-2"></div>
       <div className="gradient-orb orb-3"></div>
-
-      {/* Custom Cursor */}
-      <div
-        className="cursor"
-        style={{ left: `${cursorPos.x}px`, top: `${cursorPos.y}px` }}
-      ></div>
-      <div
-        className="cursor-follower"
-        style={{ left: `${followerPos.x}px`, top: `${followerPos.y}px` }}
-      ></div>
-
-      {/* Particles */}
-      {particles.map((particle) => (
-        <div
-          key={particle.id}
-          className={`particle ${
-            particle.isAuto ? 'auto-particle' : 'cursor-particle'
-          }`}
-          style={{
-            left: `${particle.x}px`,
-            top: `${particle.y}px`,
-            animationDelay: `${particle.delay}s`,
-          }}
-        >
-          {renderParticle(particle)}
-        </div>
-      ))}
 
       {/* Header */}
       <header>
@@ -210,11 +54,22 @@ const About = () => {
               <li>
                 <Link to="/about">About</Link>
               </li>
-              <li>
-                <a href="#demo" className="btn-login">
-                  Login
-                </a>
-              </li>
+              {user ? (
+                <>
+                  <li className="user-name" style={{ color: '#2c3e50', fontWeight: '600' }}>{user.displayName || user.name || 'User'}</li>
+                  <li>
+                    <button onClick={handleLogout} className="btn-login logout-btn">
+                      Logout
+                    </button>
+                  </li>
+                </>
+              ) : (
+                <li>
+                  <Link to="/login" className="btn-login">
+                    Login
+                  </Link>
+                </li>
+              )}
             </ul>
           </div>
         </nav>
@@ -239,11 +94,19 @@ const About = () => {
               About
             </Link>
           </li>
-          <li>
-            <a href="#demo" onClick={toggleMobileMenu}>
-              Login
-            </a>
-          </li>
+          {user ? (
+            <li>
+              <button onClick={() => { handleLogout(); toggleMobileMenu(); }} className="logout-btn-mobile">
+                Logout
+              </button>
+            </li>
+          ) : (
+            <li>
+              <Link to="/login" onClick={toggleMobileMenu}>
+                Login
+              </Link>
+            </li>
+          )}
         </ul>
       </div>
 

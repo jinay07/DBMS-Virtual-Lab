@@ -1,4 +1,4 @@
-import React, { createContext, useState, useContext, useCallback } from 'react';
+import React, { createContext, useState, useContext, useCallback, useRef } from 'react';
 
 // Create a context for the database code and schema
 export const DatabaseContext = createContext();
@@ -6,7 +6,7 @@ export const DatabaseContext = createContext();
 // Format SQL keywords to lowercase for consistency
 function formatSQLToLowercase(sql) {
   if (!sql) return sql;
-  
+
   const keywords = [
     'SELECT', 'FROM', 'WHERE', 'INSERT', 'UPDATE', 'DELETE', 'CREATE', 'ALTER',
     'DROP', 'TABLE', 'DATABASE', 'INDEX', 'VIEW', 'TRIGGER', 'PROCEDURE',
@@ -21,14 +21,14 @@ function formatSQLToLowercase(sql) {
     'CASCADE', 'RESTRICT', 'SET', 'VALUES', 'INTO', 'RETURNING', 'ADD',
     'AUTOINCREMENT', 'IDENTITY', 'SMALLINT', 'BIGINT', 'REAL', 'NUMERIC'
   ];
-  
+
   let result = sql;
   keywords.forEach(keyword => {
     // Use word boundaries to match whole words only, replace with lowercase
     const regex = new RegExp(`\\b${keyword}\\b`, 'gi');
     result = result.replace(regex, keyword.toLowerCase());
   });
-  
+
   return result;
 }
 
@@ -93,21 +93,21 @@ export const DatabaseProvider = ({ children }) => {
   const [databaseCode, setDatabaseCode] = useState('');
   const [schema, setSchema] = useState({ tables: [], relationships: [] });
   const [activeTab, setActiveTab] = useState('diagram');
-  
+
   // Finalized DB state
   const [isFinalized, setIsFinalized] = useState(false);
   const [finalizedSchema, setFinalizedSchema] = useState('');
   const [generatedQueries, setGeneratedQueries] = useState('');
-  
+
   // History state - stores all finalized databases
   const [history, setHistory] = useState([]);
   const [currentHistoryId, setCurrentHistoryId] = useState(null);
 
-  // NEW: bridge so DiagramSection can prefill ChatBox input
-  const [instructionHandler, setInstructionHandler] = useState(null);
+  // Bridge so DiagramSection can prefill ChatBox input
+  const instructionHandlerRef = useRef(null);
 
   // Function to update database code and parse schema
-  const updateDatabaseCode = (code) => {
+  const updateDatabaseCode = useCallback((code) => {
     // Format SQL keywords to lowercase for consistency
     const formattedCode = formatSQLToLowercase(code);
     setDatabaseCode(formattedCode);
@@ -115,19 +115,19 @@ export const DatabaseProvider = ({ children }) => {
     // Don't auto-parse here since ChatBox already parses with parseSQLToSchemaAndRelations
     // and calls updateDatabaseSchema separately
     setActiveTab('diagram');
-  };
-
-  // NEW: allow ChatBox to register a handler that can prefill its input
-  const registerInstructionHandler = useCallback((handler) => {
-    setInstructionHandler(() => handler); // Store the handler function
   }, []);
 
-  // NEW: allow DiagramSection to send natural language instruction to ChatBox
+  // allow ChatBox to register a handler that can prefill its input
+  const registerInstructionHandler = useCallback((handler) => {
+    instructionHandlerRef.current = handler; // Store the handler function in ref
+  }, []);
+
+  // allow DiagramSection to send natural language instruction to ChatBox
   const sendInstructionFromDiagram = useCallback(async (instruction) => {
-    if (instructionHandler) {
-      await instructionHandler(instruction); // Call the registered handler with the instruction
+    if (instructionHandlerRef.current) {
+      await instructionHandlerRef.current(instruction); // Call the registered handler
     }
-  }, [instructionHandler]);
+  }, []);
 
   // Add query to current history item
   const addQueryToHistory = useCallback((query, description = '') => {
@@ -195,7 +195,7 @@ export const DatabaseProvider = ({ children }) => {
         createdAt: timestamp,
         lastModified: timestamp
       };
-      
+
       setHistory(prev => [newHistoryItem, ...prev]);
       setCurrentHistoryId(newHistoryItem.id);
       setFinalizedSchema(databaseCode);
@@ -204,30 +204,34 @@ export const DatabaseProvider = ({ children }) => {
     }
   }, [databaseCode, isFinalized, extractDatabaseName]);
 
+  const value = React.useMemo(() => ({
+    databaseCode,
+    updateDatabaseCode,
+    schema,
+    updateDatabaseSchema: setSchema,
+    activeTab,
+    setActiveTab,
+    isFinalized,
+    finalizedSchema,
+    finalizeDatabaseSchema,
+    generatedQueries,
+    setGeneratedQueries,
+    history,
+    currentHistoryId,
+    addQueryToHistory,
+    loadHistoryItem,
+    startNewChat,
+    registerInstructionHandler,
+    sendInstructionFromDiagram
+  }), [
+    databaseCode, updateDatabaseCode, schema, activeTab, isFinalized,
+    finalizedSchema, finalizeDatabaseSchema, generatedQueries, history,
+    currentHistoryId, addQueryToHistory, loadHistoryItem, startNewChat,
+    registerInstructionHandler, sendInstructionFromDiagram
+  ]);
+
   return (
-    <DatabaseContext.Provider value={{
-      databaseCode,
-      updateDatabaseCode,
-      schema,
-      updateDatabaseSchema: setSchema, // in case you want to set manually
-      activeTab,
-      setActiveTab,
-      // Finalized DB state
-      isFinalized,
-      finalizedSchema,
-      finalizeDatabaseSchema,
-      generatedQueries,
-      setGeneratedQueries,
-      // History
-      history,
-      currentHistoryId,
-      addQueryToHistory,
-      loadHistoryItem,
-      startNewChat,
-      // NEW exposed bridge APIs:
-      registerInstructionHandler,
-      sendInstructionFromDiagram
-    }}>
+    <DatabaseContext.Provider value={value}>
       {children}
     </DatabaseContext.Provider>
   );

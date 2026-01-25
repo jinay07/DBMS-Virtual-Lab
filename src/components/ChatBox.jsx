@@ -1,6 +1,7 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { useDatabaseContext } from '../context/DatabaseContext';
 import { getApiKey } from '../utils/apiKeyStore'
+import { useLocation } from 'react-router-dom';
 import ApiKeyInlineButton from './ApiKeyInlineButton';
 import '../styles/ChatBox.css';
 
@@ -19,11 +20,31 @@ const ChatBox = () => {
   const headerRef = useRef(null);
   const optionsRef = useRef(null);
   const geminiStatusRef = useRef(null);
+  const location = useLocation();
 
   // Clear chat when starting a new chat or loading a history item
   useEffect(() => {
     setChat([]);
   }, [currentHistoryId]);
+
+  useEffect(() => {
+    if (location.state?.initialPrompt) {
+      setMessage(location.state.initialPrompt);
+      // Optional: Clear state so it doesn't persist if we navigate back and forth? 
+      // React Router state persists on refresh, but usually good to clear strictly if we only want it once.
+      // But clearing location state is hard without navigating again. 
+      // We can just rely on this effect running only on mount/location change.
+
+      // Focus the textarea
+      if (textareaRef.current) {
+        textareaRef.current.focus();
+      }
+
+      // Clear the state from history to prevent re-populating on refresh if desired, 
+      // but for now let's just leave it as handled.
+      window.history.replaceState({}, document.title)
+    }
+  }, [location.state]);
 
   useEffect(() => {
     if (!apiKey) return;
@@ -348,7 +369,9 @@ const ChatBox = () => {
         }
       });
     }
-  }, [registerInstructionHandler, handleSubmit]);
+    // We only want to register this once
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [registerInstructionHandler]);
 
   useEffect(() => {
     autoResize();
@@ -360,27 +383,14 @@ const ChatBox = () => {
     }
   }, []);
 
+  // Ensure elements are positioned correctly when starting a new chat
   useEffect(() => {
-    const handleScroll = () => {
-      if (chatContainerRef.current) {
-        const { scrollTop, scrollHeight, clientHeight } = chatContainerRef.current;
-        const isAtBottom = scrollHeight - scrollTop - clientHeight <= 10;
-        setShowScrollDown(!isAtBottom);
-      }
-    };
-
-    const container = chatContainerRef.current;
-    if (container) {
-      container.addEventListener('scroll', handleScroll);
-      handleScroll();
+    if (!isFinalized && chat.length === 0) {
+      requestAnimationFrame(() => {
+        autoResize();
+      });
     }
-
-    return () => {
-      if (container) {
-        container.removeEventListener('scroll', handleScroll);
-      }
-    };
-  }, [chat]);
+  }, [isFinalized, chat.length]);
 
   useEffect(() => {
     const handleScroll = () => {
