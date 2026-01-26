@@ -43,9 +43,9 @@
 }
 
 /* ============================================
-   MOBILE STYLES ONLY - Desktop unchanged above
+   MOBILE & TABLET STYLES (max-width: 1024px)
    ============================================ */
-@media (max-width: 768px) {
+@media (max-width: 1024px) {
 
     /* Show mobile navigation */
     .mobile-nav {
@@ -68,9 +68,12 @@
         padding: 8px 12px;
         margin: 6px 8px;
         border-radius: 8px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
     }
 
-    /* Hide icons on mobile */
+    /* Hide icons on small mobile, show on larger screens */
     .mobile-nav-icon {
         display: none;
     }
@@ -104,70 +107,12 @@
     }
 }
 
-/* ============================================
-   TABLET STYLES (769px - 1024px)
-   ============================================ */
-@media (min-width: 769px) and (max-width: 1024px) {
-
-    /* Show mobile navigation */
-    .mobile-nav {
-        display: flex;
-        background-color: #f8f8f8;
-        border-bottom: 1px solid #e0e0e0;
-        height: 55px;
-        flex-shrink: 0;
-    }
-
-    .mobile-nav-btn {
-        flex: 1;
-        background: none;
-        border: none;
-        font-size: 14px;
-        color: #5f6368;
-        cursor: pointer;
-        position: relative;
-        transition: all 0.2s;
-        padding: 8px 12px;
-        margin: 6px 8px;
-        border-radius: 8px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-    }
-
-    /* Show icons on tablet */
+/* Show icons on tablet and larger mobiles */
+@media (min-width: 600px) and (max-width: 1024px) {
     .mobile-nav-icon {
         display: inline-flex;
         margin-right: 8px;
         align-items: center;
         justify-content: center;
-    }
-
-    .mobile-nav-btn:hover {
-        background-color: #e8e8e8;
-        color: #000;
-    }
-
-    .mobile-nav-btn.active {
-        background-color: #e8e8e8;
-        color: #000;
-    }
-
-    /* Adjust panels container height for mobile nav */
-    .panels-container {
-        height: calc(100vh - 63px - 55px);
-        /* Header + Mobile Nav */
-        flex-direction: column;
-    }
-
-    /* Panel visibility based on data-mobile-tab */
-    .layout[data-mobile-tab="chat"] .right-panel {
-        display: none;
-    }
-
-    .layout[data-mobile-tab="diagram"] .left-panel,
-    .layout[data-mobile-tab="migration"] .left-panel,
-    .layout[data-mobile-tab="query"] .left-panel {
-        display: none;
     }
 }
