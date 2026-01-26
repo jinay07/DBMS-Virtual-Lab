@@ -51,6 +51,6 @@ h2 {
 
   .sidebar-visible .left-panel {
     margin-left: 0;
-    transform: translateX(100%);
+    /* Don't move panel offscreen - sidebar overlays instead */
   }
 }
