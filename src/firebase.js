@@ -18,4 +18,16 @@ const auth = getAuth(app);
 const db = getFirestore(app);
 const googleProvider = new GoogleAuthProvider();
 
+// Suppress known Firestore errors from ad blockers
+const originalError = console.error;
+console.error = (...args) => {
+    const msg = args[0]?.toString() || '';
+    if (msg.includes('ERR_BLOCKED_BY_CLIENT') || 
+        (msg.includes('Firestore') && msg.includes('Listen'))) {
+        // Silently ignore ad blocker errors
+        return;
+    }
+    originalError.apply(console, args);
+};
+
 export { auth, db, googleProvider };

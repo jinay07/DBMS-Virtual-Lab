@@ -7,10 +7,9 @@ import '../styles/ChatBox.css';
 
 const ChatBox = () => {
   const [message, setMessage] = useState('');
-  const [chat, setChat] = useState([]); // [{role: 'user'|'ai', text: string}]
   const [loading, setLoading] = useState(false);
   const [showScrollDown, setShowScrollDown] = useState(false);
-  const { updateDatabaseCode, updateDatabaseSchema, registerInstructionHandler, isFinalized, finalizedSchema, setGeneratedQueries, addQueryToHistory, currentHistoryId } = useDatabaseContext();
+  const { updateDatabaseCode, updateDatabaseSchema, registerInstructionHandler, isFinalized, finalizedSchema, setGeneratedQueries, addQueryToHistory, currentHistoryId, chatMessages, setChatMessages, saveChatMessage } = useDatabaseContext();
   const textareaRef = useRef(null);
   const formRef = useRef(null);
   const chatContainerRef = useRef(null);
@@ -22,10 +21,8 @@ const ChatBox = () => {
   const geminiStatusRef = useRef(null);
   const location = useLocation();
 
-  // Clear chat when starting a new chat or loading a history item
-  useEffect(() => {
-    setChat([]);
-  }, [currentHistoryId]);
+  // Chat messages are now managed by DatabaseContext and loaded from Firestore
+  // No need to clear chat when switching histories
 
   useEffect(() => {
     if (location.state?.initialPrompt) {
@@ -63,7 +60,10 @@ const ChatBox = () => {
       .split(/;\s*/)
       .map(s => s.trim())
       .filter(Boolean);
-    const createOnly = parts.filter(stmt => /^CREATE\b/i.test(stmt));
+    // Keep CREATE DATABASE, USE, and CREATE TABLE statements
+    const createOnly = parts.filter(stmt => 
+      /^CREATE\b/i.test(stmt) || /^USE\b/i.test(stmt)
+    );
     return createOnly.length ? createOnly.map(s => s.endsWith(';') ? s : s + ';').join('\n\n') : '';
   };
 
@@ -206,8 +206,8 @@ const ChatBox = () => {
     if (!messageToSend.trim()) return;
 
     const hiddenInstruction = isFinalized
-      ? `Given the following database schema:\n\n${finalizedSchema}\n\nGenerate SQL queries to answer the user's question. Provide clear, executable SQL statements in a code block. Include brief explanations of what each query does. Focus on SELECT statements, JOINs, and data retrieval. Format the response with the SQL code in a fenced code block.`
-      : "The database should be created in MySQL. Only include tables explicitly requested by the user; DO NOT invent or add extra tables. Model relationships so that, conceptually, they are parent→child. Define FOREIGN KEY constraints INLINE in the child tables referencing the parent (standard SQL), avoid ALTER TABLE. Use appropriate data types (VARCHAR, TEXT, DATETIME, BOOLEAN, INT UNSIGNED), include NOT NULL and UNIQUE. IMPORTANT: Respond with ONLY one fenced SQL code block containing STRICTLY CREATE statements (e.g., CREATE DATABASE, CREATE TABLE). DO NOT include INSERT, UPDATE, DELETE, SELECT, DROP, TRUNCATE, ALTER, COMMENT, or any prose outside the code block.";
+      ? `\n\nCONTEXT: The user has a finalized database with the following schema:\n${finalizedSchema}\n\nTASK: Respond to the user's request. You can:\n1. Generate SELECT queries for data retrieval\n2. Suggest ALTER TABLE statements to add/modify columns in existing tables\n3. Suggest CREATE TABLE for new tables that fit within this database's context\n\nRESTRICTIONS:\n- DO NOT create entirely new databases (no CREATE DATABASE)\n- DO NOT suggest DROP DATABASE or major restructuring\n- Keep modifications within the context of the existing schema\n- For queries: provide clear SELECT statements with JOINs, WHERE, GROUP BY as needed\n- For schema changes: provide ALTER TABLE or CREATE TABLE statements\n- Always provide SQL in fenced code blocks (\`\`\`sql)\n- Include brief explanations`
+      : "\n\nCONTEXT: The user wants to create a new database schema.\n\nREQUIREMENTS:\n1. Create database in MySQL syntax\n2. Only include tables explicitly requested by the user; DO NOT add extra tables\n3. Model relationships as parent→child with FOREIGN KEY constraints INLINE in child tables\n4. Use appropriate data types: VARCHAR(length), TEXT, DATETIME, BOOLEAN, INT UNSIGNED\n5. Include NOT NULL and UNIQUE constraints where appropriate\n6. RESPOND WITH ONLY ONE FENCED SQL CODE BLOCK (\`\`\`sql)\n7. STRICTLY INCLUDE ONLY CREATE DATABASE and CREATE TABLE statements\n8. DO NOT include: INSERT, UPDATE, DELETE, SELECT, DROP, TRUNCATE, ALTER, COMMENT\n9. DO NOT add any prose outside the code block";
 
     const formattedMessage = message.trim().endsWith(".")
       ? message.trim()
@@ -215,7 +215,22 @@ const ChatBox = () => {
 
     const apiMessage = `${formattedMessage} ${hiddenInstruction}`;
 
-    setChat((prev) => [...prev, { role: "user", text: message.trim() }]);
+    const userMessage = { role: "user", text: message.trim() };
+    setChatMessages((prev) => [...prev, userMessage]);
+    
+    // Create a temporary history ID for this session if we don't have one yet
+    // This allows messages to be saved before finalization
+    let sessionHistoryId = currentHistoryId;
+    if (!sessionHistoryId && chatMessages.length === 0) {
+      // First message in a new chat - we'll save it when DB is finalized
+      sessionHistoryId = null;
+    }
+    
+    // Save user message to Firestore if we have a history ID
+    if (sessionHistoryId) {
+      await saveChatMessage(userMessage);
+    }
+    
     setMessage("");
     setLoading(true);
 
@@ -226,14 +241,15 @@ const ChatBox = () => {
 
     try {
       let aiResponse = "";
-      if (formattedMessage === "1.") {
+      const testPrompt = messageToSend.trim().replace(/\.$/, ''); // Remove trailing period for test
+      
+      if (testPrompt === "1") {
         aiResponse = "```sql\nCREATE TABLE Buildings (\n    building_id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,\n    building_name VARCHAR(100) NOT NULL UNIQUE,\n    location VARCHAR(255)\n);\nCREATE TABLE Departments (\n    department_id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,\n    department_name VARCHAR(100) NOT NULL UNIQUE\n);\nCREATE TABLE Faculties (\n    faculty_id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,\n    first_name VARCHAR(50) NOT NULL,\n    last_name VARCHAR(50) NOT NULL,\n    email VARCHAR(100) NOT NULL UNIQUE,\n    phone_number VARCHAR(20) UNIQUE,\n    hire_date DATE NOT NULL,\n    department_id INT UNSIGNED NOT NULL,\n    FOREIGN KEY (department_id) REFERENCES Departments(department_id)\n);\nCREATE TABLE Rooms (\n    room_id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,\n    room_number VARCHAR(20) NOT NULL,\n    capacity INT UNSIGNED NOT NULL,\n    building_id INT UNSIGNED NOT NULL,\n    FOREIGN KEY (building_id) REFERENCES Buildings(building_id),\n    UNIQUE (building_id, room_number)\n);\nCREATE TABLE Programs (\n    program_id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,\n    program_name VARCHAR(100) NOT NULL UNIQUE,\n    degree_type VARCHAR(50) NOT NULL,\n    department_id INT UNSIGNED NOT NULL,\n    FOREIGN KEY (department_id) REFERENCES Departments(department_id)\n);\nCREATE TABLE Courses (\n    course_id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,\n    course_code VARCHAR(20) NOT NULL UNIQUE,\n    course_title VARCHAR(255) NOT NULL,\n    credits DECIMAL(3, 1) NOT NULL,\n    description TEXT,\n    department_id INT UNSIGNED NOT NULL,\n    FOREIGN KEY (department_id) REFERENCES Departments(department_id)\n);\nCREATE TABLE Semesters (\n    semester_id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,\n    semester_name VARCHAR(50) NOT NULL UNIQUE,\n    start_date DATE NOT NULL,\n    end_date DATE NOT NULL\n);\nCREATE TABLE Students (\n    student_id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,\n    first_name VARCHAR(50) NOT NULL,\n    last_name VARCHAR(50) NOT NULL,\n    date_of_birth DATE,\n    email VARCHAR(100) NOT NULL UNIQUE,\n    phone_number VARCHAR(20) UNIQUE,\n    enrollment_date DATE NOT NULL,\n    program_id INT UNSIGNED NOT NULL,\n    FOREIGN KEY (program_id) REFERENCES Programs(program_id)\n);\nCREATE TABLE Sections (\n    section_id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,\n    section_number VARCHAR(10) NOT NULL,\n    course_id INT UNSIGNED NOT NULL,\n    semester_id INT UNSIGNED NOT NULL,\n    faculty_id INT UNSIGNED NOT NULL,\n    room_id INT UNSIGNED NOT NULL,\n    schedule_time VARCHAR(50),\n    FOREIGN KEY (course_id) REFERENCES Courses(course_id),\n    FOREIGN KEY (semester_id) REFERENCES Semesters(semester_id),\n    FOREIGN KEY (faculty_id) REFERENCES Faculties(faculty_id),\n    FOREIGN KEY (room_id) REFERENCES Rooms(room_id),\n    UNIQUE (course_id, semester_id, section_number)\n);\nCREATE TABLE Enrollments (\n    enrollment_id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,\n    student_id INT UNSIGNED NOT NULL,\n    section_id INT UNSIGNED NOT NULL,\n    enrollment_date DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,\n    FOREIGN KEY (student_id) REFERENCES Students(student_id),\n    FOREIGN KEY (section_id) REFERENCES Sections(section_id),\n    UNIQUE (student_id, section_id)\n);\nCREATE TABLE Grades (\n    grade_id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,\n    enrollment_id INT UNSIGNED NOT NULL UNIQUE,\n    grade_value VARCHAR(5),\n    grade_date DATETIME DEFAULT CURRENT_TIMESTAMP,\n    FOREIGN KEY (enrollment_id) REFERENCES Enrollments(enrollment_id)\n);\nCREATE TABLE Staff (\n    staff_id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,\n    first_name VARCHAR(50) NOT NULL,\n    last_name VARCHAR(50) NOT NULL,\n    email VARCHAR(100) NOT NULL UNIQUE,\n    phone_number VARCHAR(20) UNIQUE,\n    position VARCHAR(100) NOT NULL,\n    hire_date DATE NOT NULL\n);\nCREATE TABLE Advisors (\n    advisor_id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,\n    student_id INT UNSIGNED NOT NULL UNIQUE,\n    faculty_id INT UNSIGNED NOT NULL,\n    assigned_date DATE NOT NULL,\n    FOREIGN KEY (student_id) REFERENCES Students(student_id),\n    FOREIGN KEY (faculty_id) REFERENCES Faculties(faculty_id)\n);\nCREATE TABLE Events (\n    event_id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,\n    event_name VARCHAR(255) NOT NULL,\n    event_description TEXT,\n    event_start_time DATETIME NOT NULL,\n    event_end_time DATETIME NOT NULL,\n    location VARCHAR(255)\n);\nCREATE TABLE FinancialAid (\n    aid_id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,\n    student_id INT UNSIGNED NOT NULL,\n    semester_id INT UNSIGNED,\n    aid_type VARCHAR(100) NOT NULL,\n    amount DECIMAL(10, 2) NOT NULL,\n    award_date DATE NOT NULL,\n    FOREIGN KEY (student_id) REFERENCES Students(student_id),\n    FOREIGN KEY (semester_id) REFERENCES Semesters(semester_id)\n);\n```"
-      } else if (formattedMessage === "2.") {
+      } else if (testPrompt === "2") {
         aiResponse = "```sql\nCREATE DATABASE library_db;\nUSE library_db;\nCREATE TABLE Authors (\n    author_id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,\n    first_name VARCHAR(100) NOT NULL,\n    last_name VARCHAR(100) NOT NULL,\n    nationality VARCHAR(100),\n    birth_date DATE\n);\nCREATE TABLE Publishers (\n    publisher_id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,\n    publisher_name VARCHAR(255) NOT NULL UNIQUE,\n    address VARCHAR(255),\n    phone_number VARCHAR(50) UNIQUE\n);\nCREATE TABLE Books (\n    book_id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,\n    title VARCHAR(255) NOT NULL,\n    isbn VARCHAR(13) NOT NULL UNIQUE,\n    publication_year INT UNSIGNED,\n    genre VARCHAR(100),\n    publisher_id INT UNSIGNED NOT NULL,\n    author_id INT UNSIGNED NOT NULL,\n    CONSTRAINT fk_publisher\n    FOREIGN KEY (publisher_id) REFERENCES Publishers(publisher_id),\n    CONSTRAINT fk_author\n    FOREIGN KEY (author_id) REFERENCES Authors(author_id)\n);\nCREATE TABLE Members (\n    member_id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,\n    first_name VARCHAR(100) NOT NULL,\n    last_name VARCHAR(100) NOT NULL,\n    email VARCHAR(255) NOT NULL UNIQUE,\n    phone_number VARCHAR(50) UNIQUE,\n    registration_date DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP\n);\nCREATE TABLE Loans (\n    loan_id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,\n    book_id INT UNSIGNED NOT NULL,\n    member_id INT UNSIGNED NOT NULL,\n    loan_date DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,\n    due_date DATETIME NOT NULL,\n    return_date DATETIME,\n    CONSTRAINT fk_loan_book\n    FOREIGN KEY (book_id) REFERENCES Books(book_id),\n    CONSTRAINT fk_loan_member\n    FOREIGN KEY (member_id) REFERENCES Members(member_id)\n);\n```"
-      } else if (formattedMessage === "3.") {
+      } else if (testPrompt === "3") {
         aiResponse = "```sql\nCREATE DATABASE library_db;\nUSE library_db;\nCREATE TABLE Authors (\n    author_id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,\n    first_name VARCHAR(100) NOT NULL,\n    last_name VARCHAR(100) NOT NULL,\n    nationality VARCHAR(100),\n    birth_date DATE\n);\nCREATE TABLE Publishers (\n    publisher_id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,\n    publisher_name VARCHAR(255) NOT NULL UNIQUE,\n    address VARCHAR(255),\n    phone_number VARCHAR(50) UNIQUE\n);\nCREATE TABLE Books (\n    book_id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,\n    title VARCHAR(255) NOT NULL,\n    isbn VARCHAR(13) NOT NULL UNIQUE,\n    publication_year INT UNSIGNED,\n    genre VARCHAR(100),\n    publisher_id INT UNSIGNED NOT NULL,\n    author_id INT UNSIGNED NOT NULL,\n    CONSTRAINT fk_publisher\n    FOREIGN KEY (publisher_id) REFERENCES Publishers(publisher_id),\n    CONSTRAINT fk_author\n    FOREIGN KEY (author_id) REFERENCES Authors(author_id)\n);\n```"
       } else {
-        console.log('Gemini API Key:', apiKey); // Debug: check if key is loaded
         const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`;
         const body = {
           contents: [{ parts: [{ text: apiMessage }] }]
@@ -269,8 +285,31 @@ const ChatBox = () => {
       let parsedRelationships = [];
 
       if (isFinalized && sqlCode) {
+        // In query mode: could be SELECT queries or ALTER/CREATE statements for modifications
         setGeneratedQueries(sqlCode);
         addQueryToHistory(sqlCode, messageToSend);
+        
+        // If there are ALTER TABLE or new CREATE TABLE statements, update the schema
+        if (sqlCode.match(/ALTER\s+TABLE|CREATE\s+TABLE/i)) {
+          // Extract only CREATE TABLE statements to update schema
+          const createTableStatements = sqlCode.match(/CREATE\s+TABLE[\s\S]*?;/gi) || [];
+          if (createTableStatements.length > 0) {
+            const newSchemaSQL = `${finalizedSchema}\n\n${createTableStatements.join('\n\n')}`;
+            updateDatabaseCode(newSchemaSQL);
+            const parsed = parseSQLToSchemaAndRelations(newSchemaSQL);
+            parsedTables = parsed.tables || [];
+            const relsParentToChild = (parsed.relationships || []).map(r => {
+              const [fromTbl, fromCol] = (r.from || '').split('.');
+              const [toTbl, toCol] = (r.to || '').split('.');
+              return { from: `${toTbl}.${toCol}`, to: `${fromTbl}.${fromCol}` };
+            });
+            parsedRelationships = relsParentToChild;
+            updateDatabaseSchema({
+              tables: parsedTables,
+              relationships: parsedRelationships,
+            });
+          }
+        }
       } else if (sqlCode && !isFinalized) {
         updateDatabaseCode(sqlCode);
         const parsed = parseSQLToSchemaAndRelations(sqlCode);
@@ -294,21 +333,33 @@ const ChatBox = () => {
           explanationOnly = buildSchemaSummary(parsedTables, parsedRelationships);
         }
       }
-      setChat((prev) => [...prev, { role: "ai", text: explanationOnly }]);
+      
+      const aiMessage = { role: "ai", text: explanationOnly };
+      setChatMessages((prev) => [...prev, aiMessage]);
+      
+      // Save AI message to Firestore if we have a history ID (after finalization)
+      if (currentHistoryId) {
+        await saveChatMessage(aiMessage);
+      }
 
       // ✅ Ensure AI response is visible
       requestAnimationFrame(() => {
         scrollToBottom('smooth');
       });
     } catch (error) {
-      setChat((prev) => [
+      const errorMessage = { role: "ai", text: `Error: ${error.message}` };
+      setChatMessages((prev) => [
         ...prev,
-        { role: "ai", text: `Error: ${error.message}` },
+        errorMessage,
       ]);
+      
+      if (currentHistoryId) {
+        await saveChatMessage(errorMessage);
+      }
     } finally {
       setLoading(false);
     }
-  }, [message, isFinalized, finalizedSchema, apiKey, setGeneratedQueries, addQueryToHistory, updateDatabaseCode, updateDatabaseSchema, extractSQLCode]);
+  }, [message, isFinalized, finalizedSchema, apiKey, setGeneratedQueries, addQueryToHistory, updateDatabaseCode, updateDatabaseSchema, extractSQLCode, currentHistoryId, saveChatMessage, setChatMessages]);
 
   const handleKeyDown = (e) => {
     if (e.key === 'Enter' && !e.shiftKey) {
@@ -385,12 +436,12 @@ const ChatBox = () => {
 
   // Ensure elements are positioned correctly when starting a new chat
   useEffect(() => {
-    if (!isFinalized && chat.length === 0) {
+    if (!isFinalized && chatMessages.length === 0) {
       requestAnimationFrame(() => {
         autoResize();
       });
     }
-  }, [isFinalized, chat.length]);
+  }, [isFinalized, chatMessages.length]);
 
   useEffect(() => {
     const handleScroll = () => {
@@ -412,7 +463,7 @@ const ChatBox = () => {
         container.removeEventListener('scroll', handleScroll);
       }
     };
-  }, [chat]);
+  }, [chatMessages]);
 
   const handleOptionClick = (option) => {
     let promptText = '';
@@ -536,10 +587,10 @@ const ChatBox = () => {
 
   return (
     <div className={`chatbox-container ${hasContent ? 'has-content' : ''}`}>
-      {chat.length > 0 ? (
+      {chatMessages.length > 0 ? (
         <div className="chat-messages-container" ref={chatContainerRef}>
           <div className="chat-messages">
-            {chat.map((msg, idx) => (
+            {chatMessages.map((msg, idx) => (
               <div
                 key={idx}
                 className={`message-container ${msg.role === 'user' ?
@@ -559,12 +610,12 @@ const ChatBox = () => {
         </div>
       ) : null}
 
-      {isFinalized && chat.length === 0 && (
+      {isFinalized && chatMessages.length === 0 && (
         <div className="finalized-mode-indicator">
           Query Mode Active - Ask questions about your database
         </div>
       )}
-      {!isFinalized && chat.length === 0 && apiKey && (
+      {!isFinalized && chatMessages.length === 0 && apiKey && (
         <>
           <div className="chatbox-header" ref={headerRef}>
             <div className="chatbox-title">
@@ -599,7 +650,7 @@ const ChatBox = () => {
       )}
 
       <button
-        className={`scroll-to-bottom-btn ${showScrollDown && chat.length > 0 ? 'visible' : ''
+        className={`scroll-to-bottom-btn ${showScrollDown && chatMessages.length > 0 ? 'visible' : ''
           }`}
         onClick={() => scrollToBottom('smooth')}
       >
