@@ -7,7 +7,7 @@ import { useAuth } from '../context/AuthContext';
 
 const Header = () => {
   const { toggleSidebar } = useContext(SidebarContext);
-  const { isFinalized, startNewChat } = useDatabaseContext();
+  const { startNewChat } = useDatabaseContext();
   const { logout } = useAuth();
   const navigate = useNavigate();
 
@@ -42,10 +42,9 @@ const Header = () => {
       </button>
 
       <button
-        className={`header-btn new-chat-btn ${!isFinalized ? 'disabled' : ''}`}
+        className="header-btn new-chat-btn"
         onClick={startNewChat}
-        disabled={!isFinalized}
-        title={isFinalized ? 'Start New Chat' : 'Finalize database first'}
+        title="Start New Chat"
       >
         <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1" strokeLinecap="round" strokeLinejoin="round">
           <line x1="12" y1="5" x2="12" y2="19"></line>
