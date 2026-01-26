@@ -34,15 +34,25 @@ export const AuthProvider = ({ children }) => {
                     photoURL: firebaseUser.photoURL,
                 });
 
-                // Fetch extra details in background
-                getDoc(doc(db, 'users', firebaseUser.uid))
-                    .then(userDoc => {
-                        if (userDoc.exists()) {
-                            setUser(prev => ({ ...prev, ...userDoc.data() }));
-                        }
-                    })
-                    .catch(err => console.error("Firestore error:", err))
-                    .finally(() => setLoading(false));
+                // Fetch extra details in background - silently fail if blocked by ad blocker
+                try {
+                    getDoc(doc(db, 'users', firebaseUser.uid))
+                        .then(userDoc => {
+                            if (userDoc.exists()) {
+                                setUser(prev => ({ ...prev, ...userDoc.data() }));
+                            }
+                        })
+                        .catch(err => {
+                            // Silently handle Firestore errors (ad blockers, network issues)
+                            if (err.code !== 'unavailable') {
+                                console.warn("Firestore fetch skipped:", err.message);
+                            }
+                        })
+                        .finally(() => setLoading(false));
+                } catch (err) {
+                    console.warn("Firestore not accessible:", err.message);
+                    setLoading(false);
+                }
             } else {
                 setUser(null);
                 setLoading(false);
@@ -60,13 +70,17 @@ export const AuthProvider = ({ children }) => {
         // Update profile in Firebase Auth
         await updateProfile(user, { displayName: name });
 
-        // Create user profile in Firestore
-        await setDoc(doc(db, 'users', user.uid), {
-            uid: user.uid,
-            email,
-            name,
-            createdAt: new Date().toISOString()
-        });
+        // Create user profile in Firestore - fail silently if blocked
+        try {
+            await setDoc(doc(db, 'users', user.uid), {
+                uid: user.uid,
+                email,
+                name,
+                createdAt: new Date().toISOString()
+            });
+        } catch (err) {
+            console.warn('Firestore save skipped:', err.message);
+        }
 
         return user;
     };
@@ -106,23 +120,30 @@ export const AuthProvider = ({ children }) => {
             throw new Error('Only @somaiya.edu emails are allowed');
         }
 
-        const userDocRef = doc(db, 'users', user.uid);
-        const userDoc = await getDoc(userDocRef);
+        // Check Firestore for existing user - fail gracefully if unavailable
+        try {
+            const userDocRef = doc(db, 'users', user.uid);
+            const userDoc = await getDoc(userDocRef);
 
-        if (!userDoc.exists()) {
-            if (!isSignUpPage) {
-                // If they are on Login page but don't have an account
-                await signOut(auth);
-                throw new Error('No account found. Please sign up first.');
-            } else {
-                // Create account if on Sign Up page
-                await setDoc(userDocRef, {
-                    uid: user.uid,
-                    email: user.email,
-                    name: user.displayName,
-                    createdAt: new Date().toISOString()
-                });
+            if (!userDoc.exists()) {
+                if (!isSignUpPage) {
+                    // If they are on Login page but don't have an account
+                    await signOut(auth);
+                    throw new Error('No account found. Please sign up first.');
+                } else {
+                    // Create account if on Sign Up page
+                    await setDoc(userDocRef, {
+                        uid: user.uid,
+                        email: user.email,
+                        name: user.displayName,
+                        createdAt: new Date().toISOString()
+                    });
+                }
             }
+        } catch (error) {
+            // If Firestore is not enabled or blocked, log warning but allow auth to proceed
+            console.warn('Google Auth error:', error.message);
+            // Don't throw - allow user to proceed without Firestore
         }
 
         return user;
