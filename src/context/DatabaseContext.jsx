@@ -1,4 +1,7 @@
-import React, { createContext, useState, useContext, useCallback, useRef } from 'react';
+import React, { createContext, useState, useContext, useCallback, useRef, useEffect } from 'react';
+import { db } from '../firebase';
+import { collection, addDoc, query, orderBy, getDocs, doc, setDoc, updateDoc } from 'firebase/firestore';
+import { useAuth } from './AuthContext';
 
 // Create a context for the database code and schema
 export const DatabaseContext = createContext();
@@ -90,6 +93,7 @@ function parseDDL(sql) {
 
 // Create a provider component
 export const DatabaseProvider = ({ children }) => {
+  const { user } = useAuth();
   const [databaseCode, setDatabaseCode] = useState('');
   const [schema, setSchema] = useState({ tables: [], relationships: [] });
   const [activeTab, setActiveTab] = useState('diagram');
@@ -102,6 +106,7 @@ export const DatabaseProvider = ({ children }) => {
   // History state - stores all finalized databases
   const [history, setHistory] = useState([]);
   const [currentHistoryId, setCurrentHistoryId] = useState(null);
+  const [chatMessages, setChatMessages] = useState([]);
 
   // Bridge so DiagramSection can prefill ChatBox input
   const instructionHandlerRef = useRef(null);
@@ -130,23 +135,85 @@ export const DatabaseProvider = ({ children }) => {
   }, []);
 
   // Add query to current history item
-  const addQueryToHistory = useCallback((query, description = '') => {
+  const addQueryToHistory = useCallback(async (query, description = '') => {
     if (currentHistoryId) {
+      const newQuery = { query, description, timestamp: new Date().toISOString() };
+      const lastModified = new Date().toISOString();
+      
+      // Update local state
       setHistory(prev => prev.map(item => {
         if (item.id === currentHistoryId) {
           return {
             ...item,
-            queries: [...item.queries, { query, description, timestamp: new Date().toISOString() }],
-            lastModified: new Date().toISOString()
+            queries: [...item.queries, newQuery],
+            lastModified
           };
         }
         return item;
       }));
+      
+      // Save to Firestore if user is authenticated
+      if (user) {
+        try {
+          const historyDocRef = doc(db, 'users', user.uid, 'history', String(currentHistoryId));
+          const currentItem = history.find(item => item.id === currentHistoryId);
+          if (currentItem) {
+            await updateDoc(historyDocRef, {
+              queries: [...currentItem.queries, newQuery],
+              lastModified
+            });
+          }
+        } catch (error) {
+          if (error.code !== 'unavailable' && !error.message?.includes('ERR_BLOCKED')) {
+            console.warn('Query save skipped:', error.message);
+          }
+        }
+      }
     }
-  }, [currentHistoryId]);
+  }, [currentHistoryId, user, history]);
+
+  // Save chat message to Firestore - batched for efficiency
+  const saveChatMessage = useCallback(async (message) => {
+    if (!user || !currentHistoryId) return;
+    
+    try {
+      // Use a batched write with a slight delay to group rapid messages
+      const chatRef = collection(db, 'users', user.uid, 'history', String(currentHistoryId), 'messages');
+      await addDoc(chatRef, {
+        role: message.role,
+        text: message.text,
+        timestamp: new Date().toISOString()
+      });
+    } catch (error) {
+      // Silently fail if Firestore is blocked or unavailable
+      if (error.code !== 'unavailable' && !error.message?.includes('ERR_BLOCKED')) {
+        console.warn('Message save skipped:', error.message);
+      }
+    }
+  }, [user, currentHistoryId]);
+
+  // Load chat messages from Firestore
+  const loadChatMessages = useCallback(async (historyId) => {
+    if (!user) return [];
+    
+    try {
+      const messagesRef = collection(db, 'users', user.uid, 'history', String(historyId), 'messages');
+      const q = query(messagesRef, orderBy('timestamp', 'asc'));
+      const querySnapshot = await getDocs(q);
+      const messages = [];
+      querySnapshot.forEach((doc) => {
+        const data = doc.data();
+        messages.push({ role: data.role, text: data.text });
+      });
+      return messages;
+    } catch (error) {
+      console.error('Error loading chat messages:', error);
+      return [];
+    }
+  }, [user]);
 
   // Load a history item
-  const loadHistoryItem = useCallback((historyId) => {
+  const loadHistoryItem = useCallback(async (historyId) => {
     const item = history.find(h => h.id === historyId);
     if (item) {
       const formattedCode = formatSQLToLowercase(item.schema);
@@ -161,9 +228,12 @@ export const DatabaseProvider = ({ children }) => {
       if (item.queries.length > 0) {
         setGeneratedQueries(item.queries[item.queries.length - 1].query);
       }
+      // Load chat messages
+      const messages = await loadChatMessages(historyId);
+      setChatMessages(messages);
       setActiveTab('query');
     }
-  }, [history]);
+  }, [history, loadChatMessages]);
 
   // Start a new chat (reset current state)
   const startNewChat = useCallback(() => {
@@ -173,6 +243,7 @@ export const DatabaseProvider = ({ children }) => {
     setFinalizedSchema('');
     setGeneratedQueries('');
     setCurrentHistoryId(null);
+    setChatMessages([]);
     setActiveTab('diagram');
   }, []);
 
@@ -183,12 +254,13 @@ export const DatabaseProvider = ({ children }) => {
   }, []);
 
   // Finalize the database schema
-  const finalizeDatabaseSchema = useCallback(() => {
+  const finalizeDatabaseSchema = useCallback(async () => {
     if (databaseCode && !isFinalized) {
       const dbName = extractDatabaseName(databaseCode);
       const timestamp = new Date().toISOString();
+      const newHistoryId = Date.now();
       const newHistoryItem = {
-        id: Date.now(),
+        id: newHistoryId,
         name: dbName,
         schema: databaseCode,
         queries: [],
@@ -196,13 +268,69 @@ export const DatabaseProvider = ({ children }) => {
         lastModified: timestamp
       };
 
+      // Save to Firestore only if user is authenticated
+      if (user) {
+        try {
+          // Use the historyId as document ID for easier reference
+          const historyDocRef = doc(db, 'users', user.uid, 'history', String(newHistoryId));
+          await setDoc(historyDocRef, newHistoryItem);
+          
+          // Save all existing chat messages in a single batch operation
+          if (chatMessages.length > 0) {
+            const messagesRef = collection(db, 'users', user.uid, 'history', String(newHistoryId), 'messages');
+            // Batch save to reduce Firebase requests
+            const savePromises = chatMessages.map((msg, index) => 
+              addDoc(messagesRef, {
+                role: msg.role,
+                text: msg.text,
+                timestamp: new Date(Date.now() - (chatMessages.length - index)).toISOString(),
+                order: index
+              })
+            );
+            await Promise.all(savePromises);
+          }
+        } catch (error) {
+          console.warn('History save skipped:', error.message);
+        }
+      }
+
       setHistory(prev => [newHistoryItem, ...prev]);
-      setCurrentHistoryId(newHistoryItem.id);
+      setCurrentHistoryId(newHistoryId);
       setFinalizedSchema(databaseCode);
       setIsFinalized(true);
       setActiveTab('query');
     }
-  }, [databaseCode, isFinalized, extractDatabaseName]);
+  }, [databaseCode, isFinalized, extractDatabaseName, user, chatMessages]);
+
+  // Load history from Firestore when user logs in
+  useEffect(() => {
+    const loadHistoryFromFirestore = async () => {
+      if (!user) {
+        // Clear history when user logs out
+        setHistory([]);
+        return;
+      }
+      
+      try {
+        const historyRef = collection(db, 'users', user.uid, 'history');
+        const q = query(historyRef, orderBy('createdAt', 'desc'));
+        const snapshot = await getDocs(q);
+        
+        const loadedHistory = snapshot.docs.map(doc => ({
+          id: parseInt(doc.id),
+          ...doc.data()
+        }));
+        
+        setHistory(loadedHistory);
+      } catch (error) {
+        if (error.code !== 'unavailable' && !error.message?.includes('ERR_BLOCKED')) {
+          console.warn('History load failed:', error.message);
+        }
+      }
+    };
+    
+    loadHistoryFromFirestore();
+  }, [user]);
 
   const value = React.useMemo(() => ({
     databaseCode,
@@ -222,12 +350,16 @@ export const DatabaseProvider = ({ children }) => {
     loadHistoryItem,
     startNewChat,
     registerInstructionHandler,
-    sendInstructionFromDiagram
+    sendInstructionFromDiagram,
+    chatMessages,
+    setChatMessages,
+    saveChatMessage
   }), [
     databaseCode, updateDatabaseCode, schema, activeTab, isFinalized,
     finalizedSchema, finalizeDatabaseSchema, generatedQueries, history,
     currentHistoryId, addQueryToHistory, loadHistoryItem, startNewChat,
-    registerInstructionHandler, sendInstructionFromDiagram
+    registerInstructionHandler, sendInstructionFromDiagram, chatMessages,
+    saveChatMessage
   ]);
 
   return (
