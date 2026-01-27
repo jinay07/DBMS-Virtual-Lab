@@ -61,7 +61,7 @@ const ChatBox = () => {
       .map(s => s.trim())
       .filter(Boolean);
     // Keep CREATE DATABASE, USE, and CREATE TABLE statements
-    const createOnly = parts.filter(stmt => 
+    const createOnly = parts.filter(stmt =>
       /^CREATE\b/i.test(stmt) || /^USE\b/i.test(stmt)
     );
     return createOnly.length ? createOnly.map(s => s.endsWith(';') ? s : s + ';').join('\n\n') : '';
@@ -217,7 +217,7 @@ const ChatBox = () => {
 
     const userMessage = { role: "user", text: message.trim() };
     setChatMessages((prev) => [...prev, userMessage]);
-    
+
     // Create a temporary history ID for this session if we don't have one yet
     // This allows messages to be saved before finalization
     let sessionHistoryId = currentHistoryId;
@@ -225,12 +225,12 @@ const ChatBox = () => {
       // First message in a new chat - we'll save it when DB is finalized
       sessionHistoryId = null;
     }
-    
+
     // Save user message to Firestore if we have a history ID
     if (sessionHistoryId) {
       await saveChatMessage(userMessage);
     }
-    
+
     setMessage("");
     setLoading(true);
 
@@ -242,12 +242,13 @@ const ChatBox = () => {
     try {
       let aiResponse = "";
       const testPrompt = messageToSend.trim().replace(/\.$/, ''); // Remove trailing period for test
-      
-      if (testPrompt === "1") {
+
+      // Test prompts only work when NOT finalized (schema creation mode)
+      if (!isFinalized && testPrompt === "1") {
         aiResponse = "```sql\nCREATE TABLE Buildings (\n    building_id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,\n    building_name VARCHAR(100) NOT NULL UNIQUE,\n    location VARCHAR(255)\n);\nCREATE TABLE Departments (\n    department_id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,\n    department_name VARCHAR(100) NOT NULL UNIQUE\n);\nCREATE TABLE Faculties (\n    faculty_id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,\n    first_name VARCHAR(50) NOT NULL,\n    last_name VARCHAR(50) NOT NULL,\n    email VARCHAR(100) NOT NULL UNIQUE,\n    phone_number VARCHAR(20) UNIQUE,\n    hire_date DATE NOT NULL,\n    department_id INT UNSIGNED NOT NULL,\n    FOREIGN KEY (department_id) REFERENCES Departments(department_id)\n);\nCREATE TABLE Rooms (\n    room_id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,\n    room_number VARCHAR(20) NOT NULL,\n    capacity INT UNSIGNED NOT NULL,\n    building_id INT UNSIGNED NOT NULL,\n    FOREIGN KEY (building_id) REFERENCES Buildings(building_id),\n    UNIQUE (building_id, room_number)\n);\nCREATE TABLE Programs (\n    program_id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,\n    program_name VARCHAR(100) NOT NULL UNIQUE,\n    degree_type VARCHAR(50) NOT NULL,\n    department_id INT UNSIGNED NOT NULL,\n    FOREIGN KEY (department_id) REFERENCES Departments(department_id)\n);\nCREATE TABLE Courses (\n    course_id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,\n    course_code VARCHAR(20) NOT NULL UNIQUE,\n    course_title VARCHAR(255) NOT NULL,\n    credits DECIMAL(3, 1) NOT NULL,\n    description TEXT,\n    department_id INT UNSIGNED NOT NULL,\n    FOREIGN KEY (department_id) REFERENCES Departments(department_id)\n);\nCREATE TABLE Semesters (\n    semester_id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,\n    semester_name VARCHAR(50) NOT NULL UNIQUE,\n    start_date DATE NOT NULL,\n    end_date DATE NOT NULL\n);\nCREATE TABLE Students (\n    student_id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,\n    first_name VARCHAR(50) NOT NULL,\n    last_name VARCHAR(50) NOT NULL,\n    date_of_birth DATE,\n    email VARCHAR(100) NOT NULL UNIQUE,\n    phone_number VARCHAR(20) UNIQUE,\n    enrollment_date DATE NOT NULL,\n    program_id INT UNSIGNED NOT NULL,\n    FOREIGN KEY (program_id) REFERENCES Programs(program_id)\n);\nCREATE TABLE Sections (\n    section_id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,\n    section_number VARCHAR(10) NOT NULL,\n    course_id INT UNSIGNED NOT NULL,\n    semester_id INT UNSIGNED NOT NULL,\n    faculty_id INT UNSIGNED NOT NULL,\n    room_id INT UNSIGNED NOT NULL,\n    schedule_time VARCHAR(50),\n    FOREIGN KEY (course_id) REFERENCES Courses(course_id),\n    FOREIGN KEY (semester_id) REFERENCES Semesters(semester_id),\n    FOREIGN KEY (faculty_id) REFERENCES Faculties(faculty_id),\n    FOREIGN KEY (room_id) REFERENCES Rooms(room_id),\n    UNIQUE (course_id, semester_id, section_number)\n);\nCREATE TABLE Enrollments (\n    enrollment_id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,\n    student_id INT UNSIGNED NOT NULL,\n    section_id INT UNSIGNED NOT NULL,\n    enrollment_date DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,\n    FOREIGN KEY (student_id) REFERENCES Students(student_id),\n    FOREIGN KEY (section_id) REFERENCES Sections(section_id),\n    UNIQUE (student_id, section_id)\n);\nCREATE TABLE Grades (\n    grade_id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,\n    enrollment_id INT UNSIGNED NOT NULL UNIQUE,\n    grade_value VARCHAR(5),\n    grade_date DATETIME DEFAULT CURRENT_TIMESTAMP,\n    FOREIGN KEY (enrollment_id) REFERENCES Enrollments(enrollment_id)\n);\nCREATE TABLE Staff (\n    staff_id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,\n    first_name VARCHAR(50) NOT NULL,\n    last_name VARCHAR(50) NOT NULL,\n    email VARCHAR(100) NOT NULL UNIQUE,\n    phone_number VARCHAR(20) UNIQUE,\n    position VARCHAR(100) NOT NULL,\n    hire_date DATE NOT NULL\n);\nCREATE TABLE Advisors (\n    advisor_id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,\n    student_id INT UNSIGNED NOT NULL UNIQUE,\n    faculty_id INT UNSIGNED NOT NULL,\n    assigned_date DATE NOT NULL,\n    FOREIGN KEY (student_id) REFERENCES Students(student_id),\n    FOREIGN KEY (faculty_id) REFERENCES Faculties(faculty_id)\n);\nCREATE TABLE Events (\n    event_id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,\n    event_name VARCHAR(255) NOT NULL,\n    event_description TEXT,\n    event_start_time DATETIME NOT NULL,\n    event_end_time DATETIME NOT NULL,\n    location VARCHAR(255)\n);\nCREATE TABLE FinancialAid (\n    aid_id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,\n    student_id INT UNSIGNED NOT NULL,\n    semester_id INT UNSIGNED,\n    aid_type VARCHAR(100) NOT NULL,\n    amount DECIMAL(10, 2) NOT NULL,\n    award_date DATE NOT NULL,\n    FOREIGN KEY (student_id) REFERENCES Students(student_id),\n    FOREIGN KEY (semester_id) REFERENCES Semesters(semester_id)\n);\n```"
-      } else if (testPrompt === "2") {
+      } else if (!isFinalized && testPrompt === "2") {
         aiResponse = "```sql\nCREATE DATABASE library_db;\nUSE library_db;\nCREATE TABLE Authors (\n    author_id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,\n    first_name VARCHAR(100) NOT NULL,\n    last_name VARCHAR(100) NOT NULL,\n    nationality VARCHAR(100),\n    birth_date DATE\n);\nCREATE TABLE Publishers (\n    publisher_id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,\n    publisher_name VARCHAR(255) NOT NULL UNIQUE,\n    address VARCHAR(255),\n    phone_number VARCHAR(50) UNIQUE\n);\nCREATE TABLE Books (\n    book_id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,\n    title VARCHAR(255) NOT NULL,\n    isbn VARCHAR(13) NOT NULL UNIQUE,\n    publication_year INT UNSIGNED,\n    genre VARCHAR(100),\n    publisher_id INT UNSIGNED NOT NULL,\n    author_id INT UNSIGNED NOT NULL,\n    CONSTRAINT fk_publisher\n    FOREIGN KEY (publisher_id) REFERENCES Publishers(publisher_id),\n    CONSTRAINT fk_author\n    FOREIGN KEY (author_id) REFERENCES Authors(author_id)\n);\nCREATE TABLE Members (\n    member_id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,\n    first_name VARCHAR(100) NOT NULL,\n    last_name VARCHAR(100) NOT NULL,\n    email VARCHAR(255) NOT NULL UNIQUE,\n    phone_number VARCHAR(50) UNIQUE,\n    registration_date DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP\n);\nCREATE TABLE Loans (\n    loan_id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,\n    book_id INT UNSIGNED NOT NULL,\n    member_id INT UNSIGNED NOT NULL,\n    loan_date DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,\n    due_date DATETIME NOT NULL,\n    return_date DATETIME,\n    CONSTRAINT fk_loan_book\n    FOREIGN KEY (book_id) REFERENCES Books(book_id),\n    CONSTRAINT fk_loan_member\n    FOREIGN KEY (member_id) REFERENCES Members(member_id)\n);\n```"
-      } else if (testPrompt === "3") {
+      } else if (!isFinalized && testPrompt === "3") {
         aiResponse = "```sql\nCREATE DATABASE library_db;\nUSE library_db;\nCREATE TABLE Authors (\n    author_id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,\n    first_name VARCHAR(100) NOT NULL,\n    last_name VARCHAR(100) NOT NULL,\n    nationality VARCHAR(100),\n    birth_date DATE\n);\nCREATE TABLE Publishers (\n    publisher_id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,\n    publisher_name VARCHAR(255) NOT NULL UNIQUE,\n    address VARCHAR(255),\n    phone_number VARCHAR(50) UNIQUE\n);\nCREATE TABLE Books (\n    book_id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,\n    title VARCHAR(255) NOT NULL,\n    isbn VARCHAR(13) NOT NULL UNIQUE,\n    publication_year INT UNSIGNED,\n    genre VARCHAR(100),\n    publisher_id INT UNSIGNED NOT NULL,\n    author_id INT UNSIGNED NOT NULL,\n    CONSTRAINT fk_publisher\n    FOREIGN KEY (publisher_id) REFERENCES Publishers(publisher_id),\n    CONSTRAINT fk_author\n    FOREIGN KEY (author_id) REFERENCES Authors(author_id)\n);\n```"
       } else {
         const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`;
@@ -288,7 +289,7 @@ const ChatBox = () => {
         // In query mode: could be SELECT queries or ALTER/CREATE statements for modifications
         setGeneratedQueries(sqlCode);
         addQueryToHistory(sqlCode, messageToSend);
-        
+
         // If there are ALTER TABLE or new CREATE TABLE statements, update the schema
         if (sqlCode.match(/ALTER\s+TABLE|CREATE\s+TABLE/i)) {
           // Extract only CREATE TABLE statements to update schema
@@ -333,10 +334,10 @@ const ChatBox = () => {
           explanationOnly = buildSchemaSummary(parsedTables, parsedRelationships);
         }
       }
-      
+
       const aiMessage = { role: "ai", text: explanationOnly };
       setChatMessages((prev) => [...prev, aiMessage]);
-      
+
       // Save AI message to Firestore if we have a history ID (after finalization)
       if (currentHistoryId) {
         await saveChatMessage(aiMessage);
@@ -352,7 +353,7 @@ const ChatBox = () => {
         ...prev,
         errorMessage,
       ]);
-      
+
       if (currentHistoryId) {
         await saveChatMessage(errorMessage);
       }
