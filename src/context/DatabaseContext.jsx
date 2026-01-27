@@ -172,6 +172,46 @@ export const DatabaseProvider = ({ children }) => {
     }
   }, [currentHistoryId, user, history]);
 
+  // Update the schema for the current history item (used when migrations change schema after finalization)
+  const updateHistorySchema = useCallback(async (newSchema) => {
+    if (!currentHistoryId) {
+      setFinalizedSchema(newSchema);
+      return;
+    }
+
+    const lastModified = new Date().toISOString();
+
+    // Update local history state
+    setHistory(prev => prev.map(item => {
+      if (item.id === currentHistoryId) {
+        return {
+          ...item,
+          schema: newSchema,
+          lastModified
+        };
+      }
+      return item;
+    }));
+
+    // Keep finalized schema in sync
+    setFinalizedSchema(newSchema);
+
+    // Persist to Firestore if user is authenticated
+    if (user) {
+      try {
+        const historyDocRef = doc(db, 'users', user.uid, 'history', String(currentHistoryId));
+        await updateDoc(historyDocRef, {
+          schema: newSchema,
+          lastModified
+        });
+      } catch (error) {
+        if (error.code !== 'unavailable' && !error.message?.includes('ERR_BLOCKED')) {
+          console.warn('Schema update skipped:', error.message);
+        }
+      }
+    }
+  }, [currentHistoryId, user]);
+
   // Save chat message to Firestore - batched for efficiency
   const saveChatMessage = useCallback(async (message) => {
     if (!user || !currentHistoryId) return;
@@ -347,6 +387,7 @@ export const DatabaseProvider = ({ children }) => {
     history,
     currentHistoryId,
     addQueryToHistory,
+    updateHistorySchema,
     loadHistoryItem,
     startNewChat,
     registerInstructionHandler,
@@ -357,9 +398,9 @@ export const DatabaseProvider = ({ children }) => {
   }), [
     databaseCode, updateDatabaseCode, schema, activeTab, isFinalized,
     finalizedSchema, finalizeDatabaseSchema, generatedQueries, history,
-    currentHistoryId, addQueryToHistory, loadHistoryItem, startNewChat,
-    registerInstructionHandler, sendInstructionFromDiagram, chatMessages,
-    saveChatMessage
+    currentHistoryId, addQueryToHistory, updateHistorySchema, loadHistoryItem,
+    startNewChat, registerInstructionHandler, sendInstructionFromDiagram,
+    chatMessages, saveChatMessage
   ]);
 
   return (
