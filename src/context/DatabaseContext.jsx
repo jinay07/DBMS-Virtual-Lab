@@ -256,6 +256,18 @@ export const DatabaseProvider = ({ children }) => {
     if (user) {
       try {
         const historyDocRef = doc(db, 'users', user.uid, 'history', String(historyId));
+
+        // First, delete all messages in the subcollection to avoid orphaned documents
+        const messagesRef = collection(db, 'users', user.uid, 'history', String(historyId), 'messages');
+        const messagesSnapshot = await getDocs(messagesRef);
+
+        // Delete each message document
+        const deletePromises = messagesSnapshot.docs.map(messageDoc =>
+          deleteDoc(messageDoc.ref)
+        );
+        await Promise.all(deletePromises);
+
+        // Then delete the history document itself
         await deleteDoc(historyDocRef);
       } catch (error) {
         console.warn('History delete failed:', error.message);
