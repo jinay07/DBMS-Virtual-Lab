@@ -95,6 +95,7 @@
 }
 
 .history-item {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 12px;
@@ -168,6 +169,119 @@
 
 .history-item-time {
   color: #999;
+}
+
+/* Menu button */
+.history-item-menu-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: none;
+  background: transparent;
+  border-radius: 6px;
+  cursor: pointer;
+  color: #999;
+  flex-shrink: 0;
+  opacity: 0;
+  transition: all 0.2s ease;
+}
+
+.history-item:hover .history-item-menu-btn {
+  opacity: 1;
+}
+
+.history-item-menu-btn:hover {
+  background-color: #e0e0e0;
+  color: #333;
+}
+
+/* Menu overlay */
+.menu-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 98;
+}
+
+/* Dropdown menu */
+.history-item-dropdown {
+  position: absolute;
+  right: 12px;
+  top: 100%;
+  margin-top: 4px;
+  background: white;
+  border-radius: 8px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  border: 1px solid #e0e0e0;
+  z-index: 100;
+  min-width: 140px;
+  overflow: hidden;
+  animation: dropdownSlide 0.15s ease-out;
+}
+
+@keyframes dropdownSlide {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.dropdown-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 10px 14px;
+  border: none;
+  background: none;
+  text-align: left;
+  font-size: 0.9rem;
+  color: #333;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.dropdown-item:hover {
+  background-color: #f5f5f5;
+}
+
+.dropdown-item svg {
+  flex-shrink: 0;
+}
+
+.dropdown-item-danger {
+  color: #dc3545;
+}
+
+.dropdown-item-danger:hover {
+  background-color: #fff5f5;
+}
+
+/* Rename input */
+.history-item-rename-input {
+  width: 100%;
+  padding: 4px 8px;
+  font-size: 0.95rem;
+  font-weight: 600;
+  border: 1px solid #0a0a0a;
+  border-radius: 4px;
+  outline: none;
+  background: white;
+  color: #333;
+}
+
+.history-item-rename-input:focus {
+  border-color: #0a0a0a;
+  box-shadow: 0 0 0 2px rgba(10, 10, 10, 0.1);
 }
 
 @media (max-width: 1024px) {
