@@ -293,6 +293,12 @@ export const DatabaseProvider = ({ children }) => {
     setActiveTab('diagram');
   }, []);
 
+  // Unfinalize the database to allow editing
+  const unfinalizeDatabase = useCallback(() => {
+    setIsFinalized(false);
+    setActiveTab('diagram');
+  }, []);
+
   // Extract database name from SQL
   const extractDatabaseName = useCallback((sql) => {
     const match = sql.match(/CREATE\s+DATABASE\s+(?:IF\s+NOT\s+EXISTS\s+)?(\w+)/i);
@@ -405,6 +411,7 @@ export const DatabaseProvider = ({ children }) => {
     deleteHistoryItem,
     renameHistoryItem,
     startNewChat,
+    unfinalizeDatabase,
     registerInstructionHandler,
     sendInstructionFromDiagram,
     chatMessages,
@@ -414,7 +421,7 @@ export const DatabaseProvider = ({ children }) => {
     databaseCode, updateDatabaseCode, schema, activeTab, isFinalized,
     finalizedSchema, finalizeDatabaseSchema, generatedQueries, history,
     currentHistoryId, addQueryToHistory, loadHistoryItem, deleteHistoryItem,
-    renameHistoryItem, startNewChat, registerInstructionHandler,
+    renameHistoryItem, startNewChat, unfinalizeDatabase, registerInstructionHandler,
     sendInstructionFromDiagram, chatMessages, saveChatMessage
   ]);
 
