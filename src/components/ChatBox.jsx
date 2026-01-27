@@ -434,6 +434,16 @@ const ChatBox = () => {
     }
   }, []);
 
+  // Scroll to bottom when chat messages are loaded from history
+  useEffect(() => {
+    if (chatMessages.length > 0) {
+      // Use requestAnimationFrame to ensure DOM is updated before scrolling
+      requestAnimationFrame(() => {
+        scrollToBottom('instant');
+      });
+    }
+  }, [chatMessages]);
+
   // Ensure elements are positioned correctly when starting a new chat
   useEffect(() => {
     if (!isFinalized && chatMessages.length === 0) {
