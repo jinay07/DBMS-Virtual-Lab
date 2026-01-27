@@ -1,6 +1,6 @@
 import React, { createContext, useState, useContext, useCallback, useRef, useEffect } from 'react';
 import { db } from '../firebase';
-import { collection, addDoc, query, orderBy, getDocs, doc, setDoc, updateDoc } from 'firebase/firestore';
+import { collection, addDoc, query, orderBy, getDocs, doc, setDoc, updateDoc, deleteDoc } from 'firebase/firestore';
 import { useAuth } from './AuthContext';
 
 // Create a context for the database code and schema
@@ -235,6 +235,52 @@ export const DatabaseProvider = ({ children }) => {
     }
   }, [history, loadChatMessages]);
 
+  // Delete a history item
+  const deleteHistoryItem = useCallback(async (historyId) => {
+    // Remove from local state
+    setHistory(prev => prev.filter(item => item.id !== historyId));
+
+    // If this is the currently active history, start a new chat
+    if (currentHistoryId === historyId) {
+      setDatabaseCode('');
+      setSchema({ tables: [], relationships: [] });
+      setIsFinalized(false);
+      setFinalizedSchema('');
+      setGeneratedQueries('');
+      setCurrentHistoryId(null);
+      setChatMessages([]);
+      setActiveTab('diagram');
+    }
+
+    // Delete from Firestore if user is authenticated
+    if (user) {
+      try {
+        const historyDocRef = doc(db, 'users', user.uid, 'history', String(historyId));
+        await deleteDoc(historyDocRef);
+      } catch (error) {
+        console.warn('History delete failed:', error.message);
+      }
+    }
+  }, [user, currentHistoryId]);
+
+  // Rename a history item
+  const renameHistoryItem = useCallback(async (historyId, newName) => {
+    // Update local state
+    setHistory(prev => prev.map(item =>
+      item.id === historyId ? { ...item, name: newName } : item
+    ));
+
+    // Update in Firestore if user is authenticated
+    if (user) {
+      try {
+        const historyDocRef = doc(db, 'users', user.uid, 'history', String(historyId));
+        await updateDoc(historyDocRef, { name: newName });
+      } catch (error) {
+        console.warn('History rename failed:', error.message);
+      }
+    }
+  }, [user]);
+
   // Start a new chat (reset current state)
   const startNewChat = useCallback(() => {
     setDatabaseCode('');
@@ -356,6 +402,8 @@ export const DatabaseProvider = ({ children }) => {
     currentHistoryId,
     addQueryToHistory,
     loadHistoryItem,
+    deleteHistoryItem,
+    renameHistoryItem,
     startNewChat,
     registerInstructionHandler,
     sendInstructionFromDiagram,
@@ -365,9 +413,9 @@ export const DatabaseProvider = ({ children }) => {
   }), [
     databaseCode, updateDatabaseCode, schema, activeTab, isFinalized,
     finalizedSchema, finalizeDatabaseSchema, generatedQueries, history,
-    currentHistoryId, addQueryToHistory, loadHistoryItem, startNewChat,
-    registerInstructionHandler, sendInstructionFromDiagram, chatMessages,
-    saveChatMessage
+    currentHistoryId, addQueryToHistory, loadHistoryItem, deleteHistoryItem,
+    renameHistoryItem, startNewChat, registerInstructionHandler,
+    sendInstructionFromDiagram, chatMessages, saveChatMessage
   ]);
 
   return (
