@@ -79,7 +79,7 @@ const Home = () => {
       await logout();
       navigate('/');
     } catch (error) {
-      console.error("Logout error:", error);
+      // Silent error handling for logout
     }
   };
 

@@ -616,7 +616,6 @@ export default function DiagramSection() {
               key={a.id}
               className="column-menu-item"
               onClick={() => {
-                console.log(a.id, columnMenu.tableName, columnMenu.column);
                 setColumnMenu(null);
               }}
             >
