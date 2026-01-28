@@ -277,7 +277,6 @@ const ChatBox = () => {
         } catch (err) {
           aiResponse = 'Error: ' + err.message;
         }
-        console.log("Response: ", aiResponse);
       }
 
       const sqlCode = extractSQLCode(aiResponse, !isFinalized);

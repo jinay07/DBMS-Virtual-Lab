@@ -2,7 +2,6 @@
 // Usage: import { fetchGeminiResponse } from '../utils/geminiApi';
 
 export async function fetchGeminiResponse(prompt,apiKey) {
-  console.log('Gemini API Key:', apiKey); // Debug: check if key is loaded
   const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`;
   const body = {
     contents: [{ parts: [{ text: prompt }] }]
