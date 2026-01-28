@@ -8,16 +8,26 @@ import { useAuth } from '../context/AuthContext';
 const Header = () => {
   const { toggleSidebar } = useContext(SidebarContext);
   const { startNewChat } = useDatabaseContext();
-  const { logout } = useAuth();
+  const { user, logout } = useAuth();
   const navigate = useNavigate();
+  const [showLogoutModal, setShowLogoutModal] = React.useState(false);
 
-  const handleLogout = async () => {
+  const handleLogoutClick = () => {
+    setShowLogoutModal(true);
+  };
+
+  const confirmLogout = async () => {
     try {
       await logout();
       navigate('/');
+      setShowLogoutModal(false);
     } catch (error) {
       console.error("Logout error:", error);
     }
+  };
+
+  const cancelLogout = () => {
+    setShowLogoutModal(false);
   };
 
   return (
@@ -54,7 +64,7 @@ const Header = () => {
 
       <button
         className="header-btn"
-        onClick={handleLogout}
+        onClick={handleLogoutClick}
         style={{ marginLeft: 'auto' }}
         title="Log Out"
       >
@@ -64,6 +74,23 @@ const Header = () => {
           <line x1="21" y1="12" x2="9" y2="12"></line>
         </svg>
       </button>
+
+      {/* Logout Confirmation Modal */}
+      {showLogoutModal && (
+        <div className="logout-modal-overlay">
+          <div className="logout-modal-container">
+            <h2 className="logout-modal-title">Are you sure you<br />want to log out?</h2>
+            <p className="logout-modal-text">
+              Log out of DBMS Virtual Lab as <br />
+              <span className="logout-email">{user?.email || 'user'}</span>?
+            </p>
+            <div className="logout-modal-actions">
+              <button className="logout-btn-confirm" onClick={confirmLogout}>Log out</button>
+              <button className="logout-btn-cancel" onClick={cancelLogout}>Cancel</button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
