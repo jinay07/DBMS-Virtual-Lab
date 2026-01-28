@@ -231,7 +231,7 @@ export const DatabaseProvider = ({ children }) => {
       // Load chat messages
       const messages = await loadChatMessages(historyId);
       setChatMessages(messages);
-      setActiveTab('query');
+      setActiveTab('diagram');
     }
   }, [history, loadChatMessages]);
 

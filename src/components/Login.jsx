@@ -165,7 +165,7 @@ const Login = () => {
         setErrors(prev => ({ ...prev, auth: '' }));
         setIsSubmitting(true);
         try {
-            await loginWithGoogle(!isLogin);
+            await loginWithGoogle();
             showNotification('Google authentication successful!');
             navigate('/');
         } catch (error) {

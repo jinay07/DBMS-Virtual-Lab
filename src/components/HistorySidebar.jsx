@@ -4,7 +4,7 @@ import { useDatabaseContext } from '../context/DatabaseContext';
 import '../styles/HistorySidebar.css';
 
 const HistorySidebar = () => {
-  const { sidebarVisible } = useContext(SidebarContext);
+  const { sidebarVisible, closeSidebar } = useContext(SidebarContext);
   const { history, loadHistoryItem, currentHistoryId, deleteHistoryItem, renameHistoryItem } = useDatabaseContext();
   const [openMenuId, setOpenMenuId] = useState(null);
   const [editingId, setEditingId] = useState(null);
@@ -94,6 +94,7 @@ const HistorySidebar = () => {
                   e.stopPropagation();
                   if (editingId !== item.id) {
                     loadHistoryItem(item.id);
+                    closeSidebar();
                   }
                 }}
               >
