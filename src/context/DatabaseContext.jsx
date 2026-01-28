@@ -207,7 +207,7 @@ export const DatabaseProvider = ({ children }) => {
       });
       return messages;
     } catch (error) {
-      console.error('Error loading chat messages:', error);
+      // Silent error handling - return empty array
       return [];
     }
   }, [user]);
