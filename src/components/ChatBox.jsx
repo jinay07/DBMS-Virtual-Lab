@@ -3,6 +3,7 @@ import { useDatabaseContext } from '../context/DatabaseContext';
 import { getApiKey } from '../utils/apiKeyStore'
 import { useLocation } from 'react-router-dom';
 import ApiKeyInlineButton from './ApiKeyInlineButton';
+import DOMPurify from 'dompurify';
 import '../styles/ChatBox.css';
 
 const ChatBox = () => {
@@ -554,7 +555,7 @@ const ChatBox = () => {
           }
         }
 
-        listItems.push(<li key={`li-${idx}`} dangerouslySetInnerHTML={{ __html: content }} />);
+        listItems.push(<li key={`li-${idx}`} dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(content) }} />);
       } else {
         if (inList) {
           result.push(<ul key={`ul-${idx}`}>{listItems}</ul>);
@@ -564,7 +565,7 @@ const ChatBox = () => {
 
         if (trimmed !== '') {
           if (trimmed.includes('<strong>') || trimmed.includes('<em>') || trimmed.includes('<code>') || trimmed.includes('<span')) {
-            result.push(<div key={`text-${idx}`} dangerouslySetInnerHTML={{ __html: trimmed }} />);
+            result.push(<div key={`text-${idx}`} dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(trimmed) }} />);
           } else {
             result.push(<div key={`text-${idx}`}>{trimmed}</div>);
           }
