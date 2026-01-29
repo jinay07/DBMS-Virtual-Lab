@@ -202,3 +202,27 @@ nav {
     max-width: calc(100% - 40px);
   }
 }
+
+/* Large Screens Optimization */
+@media (min-width: 1600px) {
+  header {
+    padding: 1.3rem 5%;
+  }
+
+  .logo img {
+    height: 80px;
+  }
+
+  .nav-links {
+    gap: 3.5rem;
+  }
+
+  .nav-links a {
+    font-size: 1.3rem;
+  }
+
+  .btn-login {
+    font-size: 1.3rem;
+    padding: 0.8rem 2.2rem;
+  }
+}

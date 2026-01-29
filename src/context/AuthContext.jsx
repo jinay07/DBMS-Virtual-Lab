@@ -104,7 +104,7 @@ export const AuthProvider = ({ children }) => {
         showNotification('Logged Out Successfully');
     };
 
-    const loginWithGoogle = async (isSignUpPage) => {
+    const loginWithGoogle = async () => {
         const { signInWithPopup, GoogleAuthProvider: LocalGoogleAuthProvider } = await import('firebase/auth');
         const { googleProvider } = await import('../firebase');
 
@@ -126,24 +126,23 @@ export const AuthProvider = ({ children }) => {
             const userDoc = await getDoc(userDocRef);
 
             if (!userDoc.exists()) {
-                if (!isSignUpPage) {
-                    // If they are on Login page but don't have an account
-                    await signOut(auth);
-                    throw new Error('No account found. Please sign up first.');
-                } else {
-                    // Create account if on Sign Up page
-                    await setDoc(userDocRef, {
-                        uid: user.uid,
-                        email: user.email,
-                        name: user.displayName,
-                        createdAt: new Date().toISOString()
-                    });
-                }
+                // Create account automatically for valid domain users
+                await setDoc(userDocRef, {
+                    uid: user.uid,
+                    email: user.email,
+                    name: user.displayName,
+                    createdAt: new Date().toISOString()
+                });
+
+                // Update local state immediately
+                setUser(prev => ({
+                    ...prev,
+                    name: user.displayName
+                }));
             }
         } catch (error) {
             // If Firestore is not enabled or blocked, log warning but allow auth to proceed
             console.warn('Google Auth error:', error.message);
-            // Don't throw - allow user to proceed without Firestore
         }
 
         return user;

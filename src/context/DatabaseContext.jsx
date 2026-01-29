@@ -1,6 +1,6 @@
 import React, { createContext, useState, useContext, useCallback, useRef, useEffect } from 'react';
 import { db } from '../firebase';
-import { collection, addDoc, query, orderBy, getDocs, doc, setDoc, updateDoc } from 'firebase/firestore';
+import { collection, addDoc, query, orderBy, getDocs, doc, setDoc, updateDoc, deleteDoc } from 'firebase/firestore';
 import { useAuth } from './AuthContext';
 
 // Create a context for the database code and schema
@@ -139,7 +139,7 @@ export const DatabaseProvider = ({ children }) => {
     if (currentHistoryId) {
       const newQuery = { query, description, timestamp: new Date().toISOString() };
       const lastModified = new Date().toISOString();
-      
+
       // Update local state
       setHistory(prev => prev.map(item => {
         if (item.id === currentHistoryId) {
@@ -151,7 +151,7 @@ export const DatabaseProvider = ({ children }) => {
         }
         return item;
       }));
-      
+
       // Save to Firestore if user is authenticated
       if (user) {
         try {
@@ -215,7 +215,7 @@ export const DatabaseProvider = ({ children }) => {
   // Save chat message to Firestore - batched for efficiency
   const saveChatMessage = useCallback(async (message) => {
     if (!user || !currentHistoryId) return;
-    
+
     try {
       // Use a batched write with a slight delay to group rapid messages
       const chatRef = collection(db, 'users', user.uid, 'history', String(currentHistoryId), 'messages');
@@ -235,7 +235,7 @@ export const DatabaseProvider = ({ children }) => {
   // Load chat messages from Firestore
   const loadChatMessages = useCallback(async (historyId) => {
     if (!user) return [];
-    
+
     try {
       const messagesRef = collection(db, 'users', user.uid, 'history', String(historyId), 'messages');
       const q = query(messagesRef, orderBy('timestamp', 'asc'));
@@ -271,9 +271,67 @@ export const DatabaseProvider = ({ children }) => {
       // Load chat messages
       const messages = await loadChatMessages(historyId);
       setChatMessages(messages);
-      setActiveTab('query');
+      setActiveTab('diagram');
     }
   }, [history, loadChatMessages]);
+
+  // Delete a history item
+  const deleteHistoryItem = useCallback(async (historyId) => {
+    // Remove from local state
+    setHistory(prev => prev.filter(item => item.id !== historyId));
+
+    // If this is the currently active history, start a new chat
+    if (currentHistoryId === historyId) {
+      setDatabaseCode('');
+      setSchema({ tables: [], relationships: [] });
+      setIsFinalized(false);
+      setFinalizedSchema('');
+      setGeneratedQueries('');
+      setCurrentHistoryId(null);
+      setChatMessages([]);
+      setActiveTab('diagram');
+    }
+
+    // Delete from Firestore if user is authenticated
+    if (user) {
+      try {
+        const historyDocRef = doc(db, 'users', user.uid, 'history', String(historyId));
+
+        // First, delete all messages in the subcollection to avoid orphaned documents
+        const messagesRef = collection(db, 'users', user.uid, 'history', String(historyId), 'messages');
+        const messagesSnapshot = await getDocs(messagesRef);
+
+        // Delete each message document
+        const deletePromises = messagesSnapshot.docs.map(messageDoc =>
+          deleteDoc(messageDoc.ref)
+        );
+        await Promise.all(deletePromises);
+
+        // Then delete the history document itself
+        await deleteDoc(historyDocRef);
+      } catch (error) {
+        console.warn('History delete failed:', error.message);
+      }
+    }
+  }, [user, currentHistoryId]);
+
+  // Rename a history item
+  const renameHistoryItem = useCallback(async (historyId, newName) => {
+    // Update local state
+    setHistory(prev => prev.map(item =>
+      item.id === historyId ? { ...item, name: newName } : item
+    ));
+
+    // Update in Firestore if user is authenticated
+    if (user) {
+      try {
+        const historyDocRef = doc(db, 'users', user.uid, 'history', String(historyId));
+        await updateDoc(historyDocRef, { name: newName });
+      } catch (error) {
+        console.warn('History rename failed:', error.message);
+      }
+    }
+  }, [user]);
 
   // Start a new chat (reset current state)
   const startNewChat = useCallback(() => {
@@ -284,6 +342,12 @@ export const DatabaseProvider = ({ children }) => {
     setGeneratedQueries('');
     setCurrentHistoryId(null);
     setChatMessages([]);
+    setActiveTab('diagram');
+  }, []);
+
+  // Unfinalize the database to allow editing
+  const unfinalizeDatabase = useCallback(() => {
+    setIsFinalized(false);
     setActiveTab('diagram');
   }, []);
 
@@ -314,12 +378,12 @@ export const DatabaseProvider = ({ children }) => {
           // Use the historyId as document ID for easier reference
           const historyDocRef = doc(db, 'users', user.uid, 'history', String(newHistoryId));
           await setDoc(historyDocRef, newHistoryItem);
-          
+
           // Save all existing chat messages in a single batch operation
           if (chatMessages.length > 0) {
             const messagesRef = collection(db, 'users', user.uid, 'history', String(newHistoryId), 'messages');
             // Batch save to reduce Firebase requests
-            const savePromises = chatMessages.map((msg, index) => 
+            const savePromises = chatMessages.map((msg, index) =>
               addDoc(messagesRef, {
                 role: msg.role,
                 text: msg.text,
@@ -346,21 +410,29 @@ export const DatabaseProvider = ({ children }) => {
   useEffect(() => {
     const loadHistoryFromFirestore = async () => {
       if (!user) {
-        // Clear history when user logs out
+        // Clear all state when user logs out to ensure fresh start on next login
         setHistory([]);
+        setCurrentHistoryId(null);
+        setChatMessages([]);
+        setDatabaseCode('');
+        setSchema({ tables: [], relationships: [] });
+        setIsFinalized(false);
+        setFinalizedSchema('');
+        setGeneratedQueries('');
+        setActiveTab('diagram');
         return;
       }
-      
+
       try {
         const historyRef = collection(db, 'users', user.uid, 'history');
         const q = query(historyRef, orderBy('createdAt', 'desc'));
         const snapshot = await getDocs(q);
-        
+
         const loadedHistory = snapshot.docs.map(doc => ({
           id: parseInt(doc.id),
           ...doc.data()
         }));
-        
+
         setHistory(loadedHistory);
       } catch (error) {
         if (error.code !== 'unavailable' && !error.message?.includes('ERR_BLOCKED')) {
@@ -368,7 +440,7 @@ export const DatabaseProvider = ({ children }) => {
         }
       }
     };
-    
+
     loadHistoryFromFirestore();
   }, [user]);
 
@@ -389,7 +461,10 @@ export const DatabaseProvider = ({ children }) => {
     addQueryToHistory,
     updateHistorySchema,
     loadHistoryItem,
+    deleteHistoryItem,
+    renameHistoryItem,
     startNewChat,
+    unfinalizeDatabase,
     registerInstructionHandler,
     sendInstructionFromDiagram,
     chatMessages,
@@ -398,9 +473,9 @@ export const DatabaseProvider = ({ children }) => {
   }), [
     databaseCode, updateDatabaseCode, schema, activeTab, isFinalized,
     finalizedSchema, finalizeDatabaseSchema, generatedQueries, history,
-    currentHistoryId, addQueryToHistory, updateHistorySchema, loadHistoryItem,
-    startNewChat, registerInstructionHandler, sendInstructionFromDiagram,
-    chatMessages, saveChatMessage
+    currentHistoryId, addQueryToHistory, updateHistorySchema, loadHistoryItem, deleteHistoryItem,
+    renameHistoryItem, startNewChat, unfinalizeDatabase, registerInstructionHandler,
+    sendInstructionFromDiagram, chatMessages, saveChatMessage
   ]);
 
   return (

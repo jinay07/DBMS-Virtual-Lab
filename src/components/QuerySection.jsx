@@ -4,7 +4,7 @@ import Editor from '@monaco-editor/react';
 import '../styles/QuerySection.css';
 
 export default function QuerySection() {
-  const { generatedQueries, databaseCode, isFinalized, finalizeDatabaseSchema } = useDatabaseContext();
+  const { generatedQueries, databaseCode, isFinalized, finalizeDatabaseSchema, unfinalizeDatabase } = useDatabaseContext();
 
   const value = isFinalized && generatedQueries
     ? `-- Generated SQL Queries\n-- Ask questions about your database to generate queries\n\n${generatedQueries.trim()}`
@@ -23,8 +23,12 @@ export default function QuerySection() {
     });
   }
 
-  const handleFinalizeClick = () => {
-    if (databaseCode && !isFinalized) {
+  const handleButtonClick = () => {
+    if (isFinalized) {
+      // Allow editing the database
+      unfinalizeDatabase();
+    } else if (databaseCode) {
+      // Finalize the database
       finalizeDatabaseSchema();
     }
   };
@@ -44,11 +48,11 @@ export default function QuerySection() {
           )}
         </div>
         <button
-          className={`finalize-btn ${isFinalized ? 'finalized' : ''}`}
-          onClick={handleFinalizeClick}
-          disabled={!databaseCode || isFinalized}
+          className={`finalize-btn ${isFinalized ? 'finalized editable' : ''}`}
+          onClick={handleButtonClick}
+          disabled={!databaseCode && !isFinalized}
         >
-          {isFinalized ? 'Database Finalized' : 'Finalize DB'}
+          {isFinalized ? 'Edit Schema' : 'Finalize DB'}
         </button>
       </div>
 
