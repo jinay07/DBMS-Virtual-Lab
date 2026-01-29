@@ -447,33 +447,9 @@ export default function DiagramSection() {
     });
   };
 
-  /* ---------------- CLOSE COLUMN OPTION MENU ---------------- */
-
-  useEffect(() => {
-    if (!columnMenu) return;
-    const close = (e) => {
-      // Don't close if clicking inside the menu
-      if (e.target.closest('.column-menu')) {
-        console.log('Click inside menu, not closing');
-        return;
-      }
-      console.log('Closing menu');
-      setColumnMenu(null);
-    };
-    // Use a delay to allow click events to fire first
-    const timeoutId = setTimeout(() => {
-      document.addEventListener('mousedown', close, true);
-    }, 200);
-    return () => {
-      clearTimeout(timeoutId);
-      document.removeEventListener('mousedown', close, true);
-    };
-  }, [columnMenu]);
 
   /* ---------------- COLUMN ACTION HANDLERS ---------------- */
   const handleColumnAction = async (actionId) => {
-    console.log('handleColumnAction called with:', actionId);
-    
     if (!columnMenu) {
       console.warn('No column menu available');
       return;
@@ -502,9 +478,9 @@ export default function DiagramSection() {
       case 'nullable':
         // Toggle nullable/non-nullable
         if (column.nullable) {
-          prompt = `Make the column "${columnName}" in the table "${tableName}" non-nullable (NOT NULL). The column type is ${columnType}.`;
+          prompt = `Make the column "${columnName}" in the table "${tableName}" non-nullable (NOT NULL).`;
         } else {
-          prompt = `Make the column "${columnName}" in the table "${tableName}" nullable (allow NULL values). The column type is ${columnType}.`;
+          prompt = `Make the column "${columnName}" in the table "${tableName}" nullable (allow NULL values).`;
         }
         break;
         
@@ -530,20 +506,16 @@ export default function DiagramSection() {
         setColumnMenu(null);
         return;
     }
-    
-    console.log('Generated prompt:', prompt, 'autoSend:', autoSend);
-    
+        
     // Close menu first to prevent double-clicks
     setColumnMenu(null);
     
     // Send instruction to ChatBox
     try {
-      console.log('Calling sendInstructionFromDiagram...');
       await sendInstructionFromDiagram({
         text: prompt,
         autoSend: autoSend
       });
-      console.log('sendInstructionFromDiagram completed');
     } catch (error) {
       console.error('Error sending instruction:', error);
     }

@@ -497,7 +497,11 @@ const ChatBox = () => {
         if (textareaRef.current) textareaRef.current.focus();
 
         if (autoSend && text.trim()) {
-          await handleSubmit(null, text);
+          //simulate chat send thing
+          if (!formRef.current) return;
+          setTimeout(() => {
+            formRef.current?.requestSubmit();
+          }, 0);
         }
       });
     }
