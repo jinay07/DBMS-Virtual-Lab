@@ -3,6 +3,7 @@ import { useDatabaseContext } from '../context/DatabaseContext';
 import { getApiKey } from '../utils/apiKeyStore'
 import { useLocation } from 'react-router-dom';
 import ApiKeyInlineButton from './ApiKeyInlineButton';
+import CodeBlock from './CodeBlock';
 import '../styles/ChatBox.css';
 
 const ChatBox = () => {
@@ -334,6 +335,9 @@ const ChatBox = () => {
       let explanationOnly = removeCodeBlocks(aiResponse);
       let parsedTables = [];
       let parsedRelationships = [];
+      
+      // Store the original AI response with code blocks for chat history
+      const originalAiResponse = aiResponse;
 
       if (isFinalized && sqlCode) {
         // In query mode: separate schema-changing SQL from data queries
@@ -401,7 +405,7 @@ const ChatBox = () => {
       }
 
 
-      const aiMessage = { role: "ai", text: explanationOnly };
+      const aiMessage = { role: "ai", text: originalAiResponse };
       setChatMessages((prev) => [...prev, aiMessage]);
 
       // Save AI message to Firestore if we have a history ID (after finalization)
@@ -590,132 +594,150 @@ const ChatBox = () => {
   const formatAIMessage = (text) => {
     if (!text) return null;
 
-    // Split into text/code blocks based on fenced code blocks (```lang ... ```)
+    // Check if this is an explanation-only message (no code blocks)
+    // or the original AI response with code blocks
+    const hasCodeBlocks = text.includes('```');
+    
+    if (!hasCodeBlocks) {
+      // This is an explanation-only message, format it as before
+      const result = formatExplanationOnly(text);
+      return result || null; // Return null if formatting resulted in empty content
+    }
+
+    // This is the original AI response with code blocks, parse and render them
+    return formatMessageWithCodeBlocks(text);
+  };
+
+  const formatExplanationOnly = (text) => {
+    if (!text?.trim()) return null;
+  
+    const lines = text.split('\n');
+    const firstLine = lines[0]?.trim();
+    const isFirstLineSummary = firstLine && (
+      /^Created \d+ tables?\.$/i.test(firstLine) ||
+      /^Generated \d+ queries?\.$/i.test(firstLine) ||
+      firstLine.match(/\.$/)
+    );
+  
+    let formatted = isFirstLineSummary 
+      ? `${firstLine}\n${lines.slice(1).join('\n')}`
+      : text;
+  
+    formatted = formatted
+      .replace(/\*\*\*([^*]+)\*\*\*/g, '<em>$1</em>')
+      .replace(/\*\*([^*]+)\*\*/g, '$1')
+      .replace(/\*([^*]+)\*/g, '<em>$1</em>')
+      .replace(/__([^_]+)__/g, '$1')
+      .replace(/`([^`]+)`/g, '<code>$1</code>')
+      .replace(/^\s*[-*]\s+/gm, '• ')
+      .replace(/\n\s*[*]\s+/g, '\n• ')
+      .replace(/\n\s*\d+\.\s+/g, '\n• ')
+      .replace(/^#+\s*(.+)$/gm, (m, p1) => `${p1}`);
+  
+    const processedLines = formatted.split('\n');
+    let inList = false;
+    let listItems = [];
+    const rendered = [];
+  
+    processedLines.forEach((line, idx) => {
+      const trimmed = line.trim();
+  
+      if (trimmed.startsWith('• ')) {
+        inList = true;
+        let content = trimmed.substring(2).trim();
+  
+        if (content.includes(':') && !content.includes('class="msg-label"')) {
+          const colonIndex = content.indexOf(':');
+          const label = content.substring(0, colonIndex).trim();
+          const details = content.substring(colonIndex + 1).trim();
+  
+          if (label && details) {
+            const capitalizedLabel = label.charAt(0).toUpperCase() + label.slice(1);
+            content = `<span class="msg-label">${capitalizedLabel}:</span> <span class="msg-details">${details}</span>`;
+          }
+        }
+  
+        listItems.push(<li key={`li-${idx}`} dangerouslySetInnerHTML={{ __html: content }} />);
+      } else {
+        if (inList) {
+          rendered.push(<ul key={`ul-${idx}`}>{listItems}</ul>);
+          listItems = [];
+          inList = false;
+        }
+  
+        if (trimmed) {
+          const hasHTML = /(<strong>|<em>|<code>|<span)/.test(trimmed);
+          rendered.push(
+            hasHTML 
+              ? <div key={`text-${idx}`} dangerouslySetInnerHTML={{ __html: trimmed }} />
+              : <div key={`text-${idx}`}>{trimmed}</div>
+          );
+        } else if (idx > 0 && processedLines[idx - 1]?.trim() && rendered.length > 0) {
+          rendered.push(<br key={`br-${idx}`} />);
+        }
+      }
+    });
+  
+    if (inList && listItems.length > 0) {
+      rendered.push(<ul key="ul-final">{listItems}</ul>);
+    }
+  
+    return rendered.length > 0 ? rendered : null;
+  };
+  
+  const formatMessageWithCodeBlocks = (text) => {
     const blocks = [];
     const codeFenceRegex = /```(\w+)?\s*([\s\S]*?)```/g;
     let lastIndex = 0;
     let match;
-
+  
     while ((match = codeFenceRegex.exec(text)) !== null) {
       if (match.index > lastIndex) {
-        blocks.push({ type: 'text', content: text.slice(lastIndex, match.index) });
+        const textContent = text.slice(lastIndex, match.index).trim();
+        if (textContent) {
+          blocks.push({ type: 'text', content: textContent });
+        }
       }
+  
+      const codeContent = match[2].replace(/^\n+/, '').replace(/\n+$/, '');
       blocks.push({
         type: 'code',
         lang: (match[1] || '').toLowerCase(),
-        content: match[2].replace(/^\n+|\n+$/g, '')
+        content: codeContent
       });
       lastIndex = codeFenceRegex.lastIndex;
     }
-
+  
     if (lastIndex < text.length) {
-      blocks.push({ type: 'text', content: text.slice(lastIndex) });
+      const remainingText = text.slice(lastIndex).trim();
+      if (remainingText) {
+        blocks.push({ type: 'text', content: remainingText });
+      }
     }
-
+  
     const rendered = [];
-
+  
     blocks.forEach((block, blockIdx) => {
       if (block.type === 'code') {
         rendered.push(
-          <pre
-            key={`code-${blockIdx}`}
-            className={`ai-code-block ${block.lang ? `lang-${block.lang}` : ''}`}
-          >
-            <code>{block.content}</code>
-          </pre>
+          <CodeBlock key={`code-${blockIdx}`} language={block.lang}>
+            {block.content}
+          </CodeBlock>
         );
-        return;
-      }
-
-      const raw = block.content;
-      if (!raw.trim()) return;
-
-      const lines = raw.split('\n');
-      const firstLine = lines[0]?.trim();
-      const isFirstLineSummary = firstLine && (
-        /^Created \d+ tables?\.$/i.test(firstLine) ||
-        /^Generated \d+ queries?\.$/i.test(firstLine) ||
-        firstLine.match(/\.$/)
-      );
-
-      let formatted = raw;
-
-      if (isFirstLineSummary) {
-        formatted = `${firstLine}\n${lines.slice(1).join('\n')}`;
-      }
-
-      formatted = formatted
-        .replace(/\*\*\*([^*]+)\*\*\*/g, '<em>$1</em>')
-        .replace(/\*\*([^*]+)\*\*/g, '$1')
-        .replace(/\*([^*]+)\*/g, '<em>$1</em>')
-        .replace(/__([^_]+)__/g, '$1')
-        .replace(/`([^`]+)`/g, '<code>$1</code>')
-        .replace(/^\s*[-*]\s+/gm, '• ')
-        .replace(/\n\s*[*]\s+/g, '\n• ')
-        .replace(/\n\s*\d+\.\s+/g, '\n• ');
-
-      formatted = formatted.replace(/^#+\s*(.+)$/gm, (m, p1) => `${p1}`);
-
-      const processedLines = formatted.split('\n');
-      let inList = false;
-      let listItems = [];
-
-      processedLines.forEach((line, idx) => {
-        const trimmed = line.trim();
-
-        if (trimmed.startsWith('• ')) {
-          inList = true;
-          let content = trimmed.substring(2).trim();
-
-          // Handle "Label: Details" pattern for list items
-          if (content.includes(':') && !content.includes('class="msg-label"')) {
-            const colonIndex = content.indexOf(':');
-            const label = content.substring(0, colonIndex).trim();
-            const details = content.substring(colonIndex + 1).trim();
-
-            if (label && details) {
-              const capitalizedLabel = label.charAt(0).toUpperCase() + label.slice(1);
-              content = `<span class="msg-label">${capitalizedLabel}:</span> <span class="msg-details">${details}</span>`;
-            }
-          }
-
-          listItems.push(
-            <li key={`li-${blockIdx}-${idx}`} dangerouslySetInnerHTML={{ __html: content }} />
-          );
-        } else {
-          if (inList) {
-            rendered.push(<ul key={`ul-${blockIdx}-${idx}`}>{listItems}</ul>);
-            listItems = [];
-            inList = false;
-          }
-
-          if (trimmed !== '') {
-            if (
-              trimmed.includes('<strong>') ||
-              trimmed.includes('<em>') ||
-              trimmed.includes('<code>') ||
-              trimmed.includes('<span')
-            ) {
-              rendered.push(
-                <div
-                  key={`text-${blockIdx}-${idx}`}
-                  dangerouslySetInnerHTML={{ __html: trimmed }}
-                />
-              );
-            } else {
-              rendered.push(<div key={`text-${blockIdx}-${idx}`}>{trimmed}</div>);
-            }
-          } else if (rendered.length > 0) {
-            rendered.push(<br key={`br-${blockIdx}-${idx}`} />);
+      } else {
+        const textBlocks = formatExplanationOnly(block.content);
+        if (textBlocks) {
+          if (Array.isArray(textBlocks)) {
+            rendered.push(...textBlocks.map((el, idx) => 
+              React.cloneElement(el, { key: `text-${blockIdx}-${idx}` })
+            ));
+          } else {
+            rendered.push(<div key={`text-${blockIdx}`}>{textBlocks}</div>);
           }
         }
-      });
-
-      if (inList && listItems.length > 0) {
-        rendered.push(<ul key={`ul-final-${blockIdx}`}>{listItems}</ul>);
       }
     });
-
+  
     return rendered.length > 0 ? rendered : text;
   };
 
