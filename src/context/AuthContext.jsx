@@ -8,6 +8,7 @@ import {
 } from 'firebase/auth';
 import { auth, db } from '../firebase';
 import { doc, getDoc, setDoc } from 'firebase/firestore';
+import { updateUserContext, clearUserContext } from '../utils/apiKeyStore';
 
 const AuthContext = createContext();
 
@@ -26,6 +27,9 @@ export const AuthProvider = ({ children }) => {
     useEffect(() => {
         const unsubscribe = onAuthStateChanged(auth, (firebaseUser) => {
             if (firebaseUser) {
+                // Update API key encryption context for this user
+                updateUserContext(firebaseUser.uid);
+
                 // Set basic info immediately so UI updates instantly
                 setUser({
                     uid: firebaseUser.uid,
@@ -100,6 +104,7 @@ export const AuthProvider = ({ children }) => {
     };
 
     const logout = async () => {
+        clearUserContext(); // Clear API key encryption context
         await signOut(auth);
         showNotification('Logged Out Successfully');
     };

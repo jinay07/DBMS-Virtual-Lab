@@ -252,23 +252,24 @@ const ChatBox = () => {
       } else if (!isFinalized && testPrompt === "3") {
         aiResponse = "```sql\nCREATE DATABASE library_db;\nUSE library_db;\nCREATE TABLE Authors (\n    author_id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,\n    first_name VARCHAR(100) NOT NULL,\n    last_name VARCHAR(100) NOT NULL,\n    nationality VARCHAR(100),\n    birth_date DATE\n);\nCREATE TABLE Publishers (\n    publisher_id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,\n    publisher_name VARCHAR(255) NOT NULL UNIQUE,\n    address VARCHAR(255),\n    phone_number VARCHAR(50) UNIQUE\n);\nCREATE TABLE Books (\n    book_id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,\n    title VARCHAR(255) NOT NULL,\n    isbn VARCHAR(13) NOT NULL UNIQUE,\n    publication_year INT UNSIGNED,\n    genre VARCHAR(100),\n    publisher_id INT UNSIGNED NOT NULL,\n    author_id INT UNSIGNED NOT NULL,\n    CONSTRAINT fk_publisher\n    FOREIGN KEY (publisher_id) REFERENCES Publishers(publisher_id),\n    CONSTRAINT fk_author\n    FOREIGN KEY (author_id) REFERENCES Authors(author_id)\n);\n```"
       } else {
-        const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`;
-        const body = {
-          contents: [{ parts: [{ text: apiMessage }] }]
-        };
+        // Call backend proxy instead of Gemini directly
+        const backendUrl = process.env.REACT_APP_API_URL || 'http://localhost:5000';
         try {
-          const response = await fetch(url, {
+          const response = await fetch(`${backendUrl}/api/gemini`, {
             method: 'POST',
             headers: {
               'Content-Type': 'application/json',
             },
-            body: JSON.stringify(body),
+            body: JSON.stringify({ 
+              prompt: apiMessage,
+              apiKey: apiKey 
+            }),
           });
           if (!response.ok) {
             let errorMsg = 'API error';
             try {
               const errorData = await response.json();
-              errorMsg += ': ' + (errorData.error?.message || JSON.stringify(errorData));
+              errorMsg += ': ' + (errorData.error || JSON.stringify(errorData));
             } catch { }
             throw new Error(errorMsg);
           }
@@ -276,7 +277,11 @@ const ChatBox = () => {
           // Gemini returns response in data.candidates[0].content.parts[0].text
           aiResponse = data?.candidates?.[0]?.content?.parts?.[0]?.text || 'No response';
         } catch (err) {
-          aiResponse = 'Error: ' + err.message;
+          if (err.message.includes('Failed to fetch')) {
+            aiResponse = 'Error: Cannot connect to backend server. Please ensure it is running on port 5000.';
+          } else {
+            aiResponse = 'Error: ' + err.message;
+          }
         }
       }
 

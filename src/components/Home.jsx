@@ -278,7 +278,7 @@ const Home = () => {
         <div className="team-grid">
           <div className="team-card">
             <div className="team-image-wrapper">
-              <img src="https://via.placeholder.com/150" alt="Team Member 1" className="team-image" />
+              <img src="https://placehold.co/150" alt="Team Member 1" className="team-image" />
             </div>
             <h3 className="team-name">Faizaan Pochi</h3>
             <p className="team-role">Project Member</p>
@@ -303,7 +303,7 @@ const Home = () => {
           </div>
           <div className="team-card">
             <div className="team-image-wrapper">
-              <img src="https://via.placeholder.com/150" alt="Team Member 2" className="team-image" />
+              <img src="https://placehold.co/150" alt="Team Member 2" className="team-image" />
             </div>
             <h3 className="team-name">Jinay Modi</h3>
             <p className="team-role">Project Member</p>
@@ -329,7 +329,7 @@ const Home = () => {
 
           <div className="team-card">
             <div className="team-image-wrapper">
-              <img src="https://via.placeholder.com/150" alt="Team Member 3" className="team-image" />
+              <img src="https://placehold.co/150" alt="Team Member 3" className="team-image" />
             </div>
             <h3 className="team-name">Sarthak Todmal</h3>
             <p className="team-role">Project Member</p>
@@ -360,7 +360,7 @@ const Home = () => {
         <div className="mentors-grid">
           <div className="mentor-card">
             <div className="mentor-image-wrapper">
-              <img src="https://via.placeholder.com/150" alt="Mentor 1" className="mentor-image" />
+              <img src="https://placehold.co/150" alt="Mentor 1" className="mentor-image" />
             </div>
             <h3 className="mentor-name">Dr. Sarita Ambadekar</h3>
             <p className="mentor-role">Head of Department</p>
@@ -381,7 +381,7 @@ const Home = () => {
 
           <div className="mentor-card">
             <div className="mentor-image-wrapper">
-              <img src="https://via.placeholder.com/150" alt="Mentor 2" className="mentor-image" />
+              <img src="https://placehold.co/150" alt="Mentor 2" className="mentor-image" />
             </div>
             <h3 className="mentor-name">Prof. Kavita Bhate</h3>
             <p className="mentor-role">Project Coordinator</p>

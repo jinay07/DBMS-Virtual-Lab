@@ -49,7 +49,28 @@ function parseDDL(sql) {
     const lines = body.split(",").map(l => l.trim()).filter(Boolean);
 
     lines.forEach(line => {
-      // Column definition
+      // Skip table-level constraints (FOREIGN KEY, PRIMARY KEY, CONSTRAINT, UNIQUE, CHECK, INDEX)
+      const trimmedLine = line.trim().toLowerCase();
+      if (trimmedLine.startsWith('foreign key') ||
+        trimmedLine.startsWith('primary key') ||
+        trimmedLine.startsWith('constraint') ||
+        trimmedLine.startsWith('unique') ||
+        trimmedLine.startsWith('check') ||
+        trimmedLine.startsWith('index') ||
+        trimmedLine.startsWith('key')) {
+        // Handle inline FK from constraint line
+        const fkMatch = /foreign\s+key\s*\((\w+)\)\s+references\s+(\w+)\s*\((\w+)\)/i.exec(line);
+        if (fkMatch) {
+          const [, fromCol, parentTable, parentCol] = fkMatch;
+          relationships.push({
+            from: `${tableName}.${fromCol}`,
+            to: `${parentTable}.${parentCol}`
+          });
+        }
+        return; // Skip to next line
+      }
+
+      // Column definition - must start with a valid column name (word), not a keyword
       const colMatch = /^(\w+)\s+([\w()]+)(.*)$/i.exec(line);
       if (colMatch) {
         const [, colName, colType, constraints] = colMatch;
@@ -63,12 +84,13 @@ function parseDDL(sql) {
         });
       }
 
-      // Inline FK
-      const fkMatch = /foreign\s+key\s*\((\w+)\)\s+references\s+(\w+)\s*\((\w+)\)/i.exec(line);
-      if (fkMatch) {
-        const [, fromCol, parentTable, parentCol] = fkMatch;
+      // Inline FK in column definition (e.g., column_name INT REFERENCES other_table(col))
+      const inlineRefMatch = /references\s+(\w+)\s*\(([\w.]+)\)/i.exec(line);
+      if (inlineRefMatch && colMatch) {
+        const [, parentTable, parentCol] = inlineRefMatch;
+        const colName = colMatch[1];
         relationships.push({
-          from: `${tableName}.${fromCol}`,
+          from: `${tableName}.${colName}`,
           to: `${parentTable}.${parentCol}`
         });
       }
