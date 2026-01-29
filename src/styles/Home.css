@@ -369,7 +369,7 @@
   align-items: center;
   justify-content: center;
   padding: 4rem 5%;
-  max-width: 1400px;
+  max-width: 100%;
   margin: 0 auto;
   position: relative;
   z-index: 1;
@@ -486,14 +486,13 @@ h1 {
 .btn-secondary:hover {
   background: #FFD5D4;
   color: #A50C22;
-  border-color: #FFD5D4;
   box-shadow: 0 10px 30px rgba(255, 213, 212, 0.4);
 }
 
 /* SQL Preview Section - Enhanced with Modern Design */
 .sql-preview-section {
   padding: 6rem 5%;
-  max-width: 1400px;
+  max-width: 100%;
   margin: 0 auto;
   background: linear-gradient(135deg, rgba(165, 12, 34, 0.08) 0%, rgba(255, 213, 212, 0.12) 100%);
   position: relative;
@@ -633,33 +632,35 @@ h1 {
   width: 13px;
   height: 13px;
   border-radius: 50%;
-  background: #ff5f56;
-  box-shadow: 0 2px 8px rgba(255, 95, 86, 0.4);
+  background: #4a5568;
+  box-shadow: none;
   transition: all 0.3s ease;
   cursor: pointer;
 }
 
 .sql-dot:hover {
   transform: scale(1.2);
-  box-shadow: 0 3px 12px rgba(255, 95, 86, 0.6);
+  background: #718096;
 }
 
 .sql-dot:nth-child(2) {
-  background: #ffbd2e;
-  box-shadow: 0 2px 8px rgba(255, 189, 46, 0.4);
+  background: #4a5568;
+  box-shadow: none;
 }
 
 .sql-dot:nth-child(2):hover {
-  box-shadow: 0 3px 12px rgba(255, 189, 46, 0.6);
+  background: #718096;
+  box-shadow: none;
 }
 
 .sql-dot:nth-child(3) {
-  background: #27c93f;
-  box-shadow: 0 2px 8px rgba(39, 201, 63, 0.4);
+  background: #4a5568;
+  box-shadow: none;
 }
 
 .sql-dot:nth-child(3):hover {
-  box-shadow: 0 3px 12px rgba(39, 201, 63, 0.6);
+  background: #718096;
+  box-shadow: none;
 }
 
 .sql-label {
@@ -1459,4 +1460,115 @@ footer {
   font-weight: 600;
   cursor: pointer;
   width: 200px;
+}
+
+/* Large Screens Optimization */
+@media (min-width: 1600px) {
+  .hero {
+    min-height: 80vh;
+    padding: 6rem 5%;
+  }
+
+  h1 {
+    font-size: 5rem;
+  }
+
+  .subtitle {
+    font-size: 1.6rem;
+  }
+
+  .btn {
+    padding: 1.25rem 3.5rem;
+    font-size: 1.4rem;
+  }
+
+  .sql-preview-section {
+    padding: 8rem 5%;
+  }
+
+  .section-title {
+    font-size: 3.5rem;
+  }
+
+  .section-subtitle {
+    font-size: 1.5rem;
+    max-width: 1000px;
+  }
+
+  .sql-preview {
+    max-width: 1000px;
+  }
+
+  .sql-code {
+    font-size: 1.3rem;
+    min-height: 150px;
+    padding: 3rem 2rem;
+  }
+
+  .demo-box {
+    max-width: 1000px;
+    padding: 4rem;
+  }
+
+  .feature-card {
+    padding: 4rem 3rem;
+  }
+
+  .feature-card h3 {
+    font-size: 1.8rem;
+  }
+
+  .feature-card p {
+    font-size: 1.2rem;
+  }
+
+  .team-section {
+    padding: 8rem 5%;
+  }
+
+  .team-card {
+    padding: 3.5rem 2.5rem;
+  }
+
+  .member-name {
+    font-size: 1.8rem;
+  }
+
+  .team-grid,
+  .mentors-grid {
+    max-width: 95%;
+    gap: 4rem;
+  }
+
+  .team-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+
+  .mentors-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .logout-btn {
+    padding: 1rem 2.5rem;
+    font-size: 1.2rem;
+  }
+
+  .nav-links li.user-name {
+    font-size: 1.3rem;
+  }
+
+  .demo-title {
+    font-size: 2.2rem;
+  }
+
+  .prompt-input {
+    font-size: 1.3rem;
+    padding: 18px 60px 18px 24px;
+    min-height: 70px;
+  }
+
+  .example-tag {
+    font-size: 1.1rem;
+    padding: 0.8rem 1.5rem;
+  }
 }

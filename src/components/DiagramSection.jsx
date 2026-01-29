@@ -4,14 +4,14 @@ import '../styles/DiagramSection.css';
 
 const columnActions = [
   { id: 'rename', label: 'Rename Column', icon: '✏️' },
-  { id: 'nullable', label: 'Make Nullable', icon: '◇' },
-  { id: 'unique', label: 'Make Unique', icon: '🔒' },
+  { id: 'nullable', label: 'Toggle Nullable', icon: '◇' },
+  { id: 'unique', label: 'Toggle Unique', icon: '🔒' },
   { id: 'index', label: 'Create Index', icon: '📇' },
   { id: 'delete', label: 'Delete Column', icon: '🗑️' }
 ];
 
 export default function DiagramSection() {
-  const { schema = {} } = useDatabaseContext() || {};
+  const { schema = {}, sendInstructionFromDiagram } = useDatabaseContext() || {};
   const hasTables = Array.isArray(schema.tables) && schema.tables.length > 0;
 
   const containerRef = useRef(null);
@@ -451,10 +451,103 @@ export default function DiagramSection() {
 
   useEffect(() => {
     if (!columnMenu) return;
-    const close = () => setColumnMenu(null);
-    window.addEventListener('pointerdown', close);
-    return () => window.removeEventListener('pointerdown', close);
+    const close = (e) => {
+      // Don't close if clicking inside the menu
+      if (e.target.closest('.column-menu')) {
+        console.log('Click inside menu, not closing');
+        return;
+      }
+      console.log('Closing menu');
+      setColumnMenu(null);
+    };
+    // Use a delay to allow click events to fire first
+    const timeoutId = setTimeout(() => {
+      document.addEventListener('mousedown', close, true);
+    }, 200);
+    return () => {
+      clearTimeout(timeoutId);
+      document.removeEventListener('mousedown', close, true);
+    };
   }, [columnMenu]);
+
+  /* ---------------- COLUMN ACTION HANDLERS ---------------- */
+  const handleColumnAction = async (actionId) => {
+    console.log('handleColumnAction called with:', actionId);
+    
+    if (!columnMenu) {
+      console.warn('No column menu available');
+      return;
+    }
+    
+    if (!sendInstructionFromDiagram) {
+      console.warn('sendInstructionFromDiagram not available');
+      setColumnMenu(null);
+      return;
+    }
+    
+    const { tableName, column } = columnMenu;
+    const columnName = column.name;
+    const columnType = column.type;
+    
+    let prompt = '';
+    let autoSend = true;
+    
+    switch (actionId) {
+      case 'rename':
+        // For rename, just populate the input and let user provide the new name
+        prompt = `Rename the column "${columnName}" in the table "${tableName}" to: `;
+        autoSend = false;
+        break;
+        
+      case 'nullable':
+        // Toggle nullable/non-nullable
+        if (column.nullable) {
+          prompt = `Make the column "${columnName}" in the table "${tableName}" non-nullable (NOT NULL). The column type is ${columnType}.`;
+        } else {
+          prompt = `Make the column "${columnName}" in the table "${tableName}" nullable (allow NULL values). The column type is ${columnType}.`;
+        }
+        break;
+        
+      case 'unique':
+        // Toggle unique constraint
+        if (column.unique) {
+          prompt = `Remove the UNIQUE constraint from the column "${columnName}" in the table "${tableName}".`;
+        } else {
+          prompt = `Add a UNIQUE constraint to the column "${columnName}" in the table "${tableName}".`;
+        }
+        break;
+        
+      case 'index':
+        prompt = `Create an index on the column "${columnName}" in the table "${tableName}".`;
+        break;
+        
+      case 'delete':
+        prompt = `Delete the column "${columnName}" from the table "${tableName}".`;
+        break;
+        
+      default:
+        console.warn('Unknown action:', actionId);
+        setColumnMenu(null);
+        return;
+    }
+    
+    console.log('Generated prompt:', prompt, 'autoSend:', autoSend);
+    
+    // Close menu first to prevent double-clicks
+    setColumnMenu(null);
+    
+    // Send instruction to ChatBox
+    try {
+      console.log('Calling sendInstructionFromDiagram...');
+      await sendInstructionFromDiagram({
+        text: prompt,
+        autoSend: autoSend
+      });
+      console.log('sendInstructionFromDiagram completed');
+    } catch (error) {
+      console.error('Error sending instruction:', error);
+    }
+  };
 
 
   /* ---------------- ICONS ---------------- */
@@ -610,20 +703,45 @@ export default function DiagramSection() {
         <div
           className="column-menu"
           style={{ left: columnMenu.x, top: columnMenu.y }}
+          onMouseDown={(e) => {
+            e.stopPropagation();
+          }}
+          onClick={(e) => {
+            e.stopPropagation();
+          }}
         >
-          {columnActions.map(a => (
-            <div
-              key={a.id}
-              className="column-menu-item"
-              onClick={() => {
-                console.log(a.id, columnMenu.tableName, columnMenu.column);
-                setColumnMenu(null);
-              }}
-            >
-              <span className="menu-icon">{a.icon}</span>
-              <span>{a.label}</span>
-            </div>
-          ))}
+          {columnActions.map(a => {
+            // Dynamic labels based on column state
+            let label = a.label;
+            if (a.id === 'nullable' && columnMenu) {
+              label = columnMenu.column.nullable 
+                ? 'Make Non-Nullable' 
+                : 'Make Nullable';
+            } else if (a.id === 'unique' && columnMenu) {
+              label = columnMenu.column.unique 
+                ? 'Remove Unique' 
+                : 'Make Unique';
+            }
+            
+            return (
+              <div
+                key={a.id}
+                className="column-menu-item"
+                onPointerDown={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  console.log('Menu item clicked:', a.id);
+                  handleColumnAction(a.id);
+                }}
+                onMouseDown={(e) => {
+                  e.stopPropagation();
+                }}
+              >
+                <span className="menu-icon">{a.icon}</span>
+                <span>{label}</span>
+              </div>
+            );
+          })}
         </div>
       )}
       <div className="diagram-footer">
