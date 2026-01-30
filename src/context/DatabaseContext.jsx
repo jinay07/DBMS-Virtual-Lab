@@ -2,6 +2,7 @@ import React, { createContext, useState, useContext, useCallback, useRef, useEff
 import { db } from '../firebase';
 import { collection, addDoc, query, orderBy, getDocs, doc, setDoc, updateDoc, deleteDoc } from 'firebase/firestore';
 import { useAuth } from './AuthContext';
+import SQLExecutor from '../utils/sqlExecutor';
 
 // Create a context for the database code and schema
 export const DatabaseContext = createContext();
@@ -35,68 +36,13 @@ function formatSQLToLowercase(sql) {
   return result;
 }
 
-// Simple parser for CREATE TABLE relationships (logic from earlier)
-function parseDDL(sql) {
-  const tables = [];
-  const relationships = [];
-
-  // Find all CREATE TABLE statements
-  const createTableRegex = /create\s+table\s+(\w+)\s*\(([\s\S]*?)\);/gi;
-  let tableMatch;
-  while ((tableMatch = createTableRegex.exec(sql)) !== null) {
-    const [, tableName, body] = tableMatch;
-    const columns = [];
-    const lines = body.split(",").map(l => l.trim()).filter(Boolean);
-
-    lines.forEach(line => {
-      // Column definition
-      const colMatch = /^(\w+)\s+([\w()]+)(.*)$/i.exec(line);
-      if (colMatch) {
-        const [, colName, colType, constraints] = colMatch;
-        columns.push({
-          name: colName,
-          type: colType,
-          pk: /primary\s+key/i.test(constraints),
-          unique: /unique/i.test(constraints),
-          nullable: !/not\s+null/i.test(constraints),
-          identity: /identity/i.test(constraints)
-        });
-      }
-
-      // Inline FK
-      const fkMatch = /foreign\s+key\s*\((\w+)\)\s+references\s+(\w+)\s*\((\w+)\)/i.exec(line);
-      if (fkMatch) {
-        const [, fromCol, parentTable, parentCol] = fkMatch;
-        relationships.push({
-          from: `${tableName}.${fromCol}`,
-          to: `${parentTable}.${parentCol}`
-        });
-      }
-    });
-
-    tables.push({ name: tableName, columns });
-  }
-
-  // Table-level FK constraints (after columns)
-  const fkTableLevelRegex = /alter\s+table\s+(\w+)\s+add\s+constraint\s+\w+\s+foreign\s+key\s*\((\w+)\)\s+references\s+(\w+)\s*\((\w+)\)/gi;
-  let fkMatch;
-  while ((fkMatch = fkTableLevelRegex.exec(sql)) !== null) {
-    const [, childTable, childCol, parentTable, parentCol] = fkMatch;
-    relationships.push({
-      from: `${childTable}.${childCol}`,
-      to: `${parentTable}.${parentCol}`
-    });
-  }
-
-  return { tables, relationships };
-}
-
 // Create a provider component
 export const DatabaseProvider = ({ children }) => {
   const { user } = useAuth();
   const [databaseCode, setDatabaseCode] = useState('');
   const [schema, setSchema] = useState({ tables: [], relationships: [] });
   const [activeTab, setActiveTab] = useState('diagram');
+  const [migrationErrors, setMigrationErrors] = useState([]);
 
   // Finalized DB state
   const [isFinalized, setIsFinalized] = useState(false);
@@ -111,14 +57,29 @@ export const DatabaseProvider = ({ children }) => {
   // Bridge so DiagramSection can prefill ChatBox input
   const instructionHandlerRef = useRef(null);
 
+  // SQL executor instance
+  const sqlExecutorRef = useRef(new SQLExecutor());
+
+  // Execute migration SQL and update schema whenever databaseCode changes
+  useEffect(() => {
+    const executor = sqlExecutorRef.current;
+    
+    if (databaseCode && databaseCode.trim()) {
+      const result = executor.execute(databaseCode);
+      setSchema(result.schema);
+      setMigrationErrors(result.errors);
+    } else {
+      setSchema({ tables: [], relationships: [] });
+      setMigrationErrors([]);
+    }
+  }, [databaseCode]);
+
   // Function to update database code and parse schema
   const updateDatabaseCode = useCallback((code) => {
     // Format SQL keywords to lowercase for consistency
     const formattedCode = formatSQLToLowercase(code);
     setDatabaseCode(formattedCode);
-
-    // Don't auto-parse here since ChatBox already parses with parseSQLToSchemaAndRelations
-    // and calls updateDatabaseSchema separately
+    // Schema will be automatically parsed and updated by useEffect when databaseCode changes
     setActiveTab('diagram');
   }, []);
 
@@ -261,12 +222,12 @@ export const DatabaseProvider = ({ children }) => {
       setFinalizedSchema(item.schema);
       setIsFinalized(true);
       setCurrentHistoryId(historyId);
-      // Parse and update schema to redraw diagram
-      const parsed = parseDDL(formattedCode);
-      setSchema(parsed);
-      // Load the last query if exists
+      // Schema will be parsed automatically by useEffect when databaseCode changes
+      // Load last query if exists, otherwise reset to empty
       if (item.queries.length > 0) {
         setGeneratedQueries(item.queries[item.queries.length - 1].query);
+      } else {
+        setGeneratedQueries('');
       }
       // Load chat messages
       const messages = await loadChatMessages(historyId);
@@ -469,13 +430,14 @@ export const DatabaseProvider = ({ children }) => {
     sendInstructionFromDiagram,
     chatMessages,
     setChatMessages,
-    saveChatMessage
+    saveChatMessage,
+    migrationErrors
   }), [
     databaseCode, updateDatabaseCode, schema, activeTab, isFinalized,
     finalizedSchema, finalizeDatabaseSchema, generatedQueries, history,
     currentHistoryId, addQueryToHistory, updateHistorySchema, loadHistoryItem, deleteHistoryItem,
     renameHistoryItem, startNewChat, unfinalizeDatabase, registerInstructionHandler,
-    sendInstructionFromDiagram, chatMessages, saveChatMessage
+    sendInstructionFromDiagram, chatMessages, saveChatMessage, migrationErrors
   ]);
 
   return (

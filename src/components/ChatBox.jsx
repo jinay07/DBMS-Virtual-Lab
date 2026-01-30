@@ -12,7 +12,6 @@ const ChatBox = () => {
   const [showScrollDown, setShowScrollDown] = useState(false);
   const {
     updateDatabaseCode,
-    updateDatabaseSchema,
     registerInstructionHandler,
     isFinalized,
     finalizedSchema,
@@ -41,9 +40,9 @@ const ChatBox = () => {
   useEffect(() => {
     if (location.state?.initialPrompt) {
       setMessage(location.state.initialPrompt);
-      // Optional: Clear state so it doesn't persist if we navigate back and forth? 
+      // Optional: Clear state so it doesn't persist if we navigate back and forth?
       // React Router state persists on refresh, but usually good to clear strictly if we only want it once.
-      // But clearing location state is hard without navigating again. 
+      // But clearing location state is hard without navigating again.
       // We can just rely on this effect running only on mount/location change.
 
       // Focus the textarea
@@ -51,7 +50,7 @@ const ChatBox = () => {
         textareaRef.current.focus();
       }
 
-      // Clear the state from history to prevent re-populating on refresh if desired, 
+      // Clear the state from history to prevent re-populating on refresh if desired,
       // but for now let's just leave it as handled.
       window.history.replaceState({}, document.title)
     }
@@ -149,108 +148,6 @@ const ChatBox = () => {
     return text.replace(/```[\s\S]*?```/g, '').trim();
   };
 
-  // Build a concise, human-readable summary from parsed schema
-  const buildSchemaSummary = (tables, relationships) => {
-    if (!tables || tables.length === 0) return 'No tables were created.';
-    const lines = [];
-    lines.push(`Created ${tables.length} table${tables.length > 1 ? 's' : ''}.`);
-    tables.forEach(t => {
-      const colList = (t.columns || []).map(c => {
-        const flags = [];
-        if (c.pk) flags.push('PK');
-        if (c.unique) flags.push('UNIQUE');
-        if (!c.nullable) flags.push('NOT NULL');
-        if (c.identity) flags.push('IDENTITY');
-        return `${c.name} ${String(c.type).toLowerCase()}${flags.length ? ' [' + flags.join(', ') + ']' : ''}`;
-      });
-      const colsStr = colList.join(', ');
-      const capitalizedName = t.name.charAt(0).toUpperCase() + t.name.slice(1);
-      lines.push(`- <span class="msg-label">${capitalizedName}:</span> <span class="msg-details">${colsStr}</span>`);
-    });
-    if (relationships && relationships.length) {
-      const rels = relationships.map(r => `${r.from} -> ${r.to}`);
-      lines.push(`<span class="msg-label">Relationships (${relationships.length}):</span> <span class="msg-details">${rels.join('; ')}</span>`);
-    }
-    return lines.join('\n');
-  };
-
-  function parseSQLToSchemaAndRelations(rawSql) {
-    const noLineComments = rawSql.replace(/--.*$/gm, '');
-    const noBlockComments = noLineComments.replace(/\/\*[\s\S]*?\*\//g, '');
-    const sql = noBlockComments;
-
-    const tableRegex = /CREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?([\w_]+)\s*\(([\s\S]*?)\)(?:\s*ENGINE\s*=\s*\w+)?(?:\s*DEFAULT\s+CHARSET\s*=\s*\w+)?(?:\s*COLLATE\s*=\s*[\w_]+)?\s*;/gi;
-    const fkRegex = /FOREIGN\s+KEY\s*\(([^)]+)\)\s+REFERENCES\s+([\w_]+)\s*\(([^)]+)\)/gi;
-    const inlinePK = /\bPRIMARY\s+KEY\b/i;
-    const identityRx = /\bIDENTITY\b|\bAUTO_INCREMENT\b/i;
-    const uniqueRx = /\bUNIQUE\b/i;
-
-    const tables = [];
-    const relationships = [];
-
-    let tblMatch;
-    while ((tblMatch = tableRegex.exec(sql)) !== null) {
-      const tableName = tblMatch[1];
-      const body = tblMatch[2];
-
-      const lines = body
-        .split(/,(?![^(]*\))/)
-        .map(l => l.trim())
-        .filter(l => l.length);
-
-      const tableLevelPK = new Set();
-      const tableLevelUnique = new Set();
-
-      lines.forEach(l => {
-        const pkMatch = l.match(/^PRIMARY\s+KEY\s*\(([^)]+)\)/i);
-        if (pkMatch) {
-          pkMatch[1].split(',').map(c => c.trim()).forEach(c => tableLevelPK.add(c));
-        }
-
-        const uniqueMatch = l.match(/^(?:UNIQUE\s+KEY\s*\(([^)]+)\)|UNIQUE\s*\(([^)]+)\))/i);
-        if (uniqueMatch) {
-          const cols = uniqueMatch[1] || uniqueMatch[2];
-          cols.split(',').map(c => c.trim()).forEach(c => tableLevelUnique.add(c));
-        }
-      });
-
-      const columns = [];
-      lines.forEach(l => {
-        if (/^(PRIMARY|FOREIGN|UNIQUE|CHECK|CONSTRAINT)\b/i.test(l)) return;
-
-        const colDef = l.match(/^([\w_]+)\s+([^\s]+)(.*)$/i);
-        if (!colDef) return;
-        const [, name, type, rest] = colDef;
-        const RU = rest.toUpperCase();
-
-        const pk = inlinePK.test(rest) || tableLevelPK.has(name);
-        const identity = identityRx.test(RU);
-        const nullable = !/NOT\s+NULL/i.test(RU);
-        const unique = uniqueRx.test(rest) || tableLevelUnique.has(name);
-
-        columns.push({ name, type, pk, identity, nullable, unique });
-      });
-
-      let fkMatch;
-      while ((fkMatch = fkRegex.exec(body)) !== null) {
-        const fromCols = fkMatch[1].split(',').map(c => c.trim());
-        const toTable = fkMatch[2].trim();
-        const toCols = fkMatch[3].split(',').map(c => c.trim());
-
-        fromCols.forEach((fc, i) => {
-          relationships.push({
-            from: `${tableName}.${fc}`,
-            to: `${toTable}.${toCols[i]}`
-          });
-        });
-      }
-
-      tables.push({ name: tableName, columns });
-    }
-
-    return { tables, relationships };
-  }
-
   const handleSubmit = useCallback(async (e, customMessage = null) => {
     if (e) e.preventDefault();
     const messageToSend = customMessage || message;
@@ -333,9 +230,7 @@ const ChatBox = () => {
 
       const sqlCode = extractSQLCode(aiResponse, !isFinalized);
       let explanationOnly = removeCodeBlocks(aiResponse);
-      let parsedTables = [];
-      let parsedRelationships = [];
-      
+
       // Store the original AI response with code blocks for chat history
       const originalAiResponse = aiResponse;
 
@@ -362,35 +257,11 @@ const ChatBox = () => {
 
           updateDatabaseCode(newSchemaSQL);
 
-          const parsed = parseSQLToSchemaAndRelations(newSchemaSQL);
-          parsedTables = parsed.tables || [];
-          const relsParentToChild = (parsed.relationships || []).map(r => {
-            const [fromTbl, fromCol] = (r.from || '').split('.');
-            const [toTbl, toCol] = (r.to || '').split('.');
-            return { from: `${toTbl}.${toCol}`, to: `${fromTbl}.${fromCol}` };
-          });
-          parsedRelationships = relsParentToChild;
-          updateDatabaseSchema({
-            tables: parsedTables,
-            relationships: parsedRelationships,
-          });
           // Persist updated schema to history / Firestore
           await updateHistorySchema(newSchemaSQL);
         }
       } else if (sqlCode && !isFinalized) {
         updateDatabaseCode(sqlCode);
-        const parsed = parseSQLToSchemaAndRelations(sqlCode);
-        parsedTables = parsed.tables || [];
-        const relsParentToChild = (parsed.relationships || []).map(r => {
-          const [fromTbl, fromCol] = (r.from || '').split('.');
-          const [toTbl, toCol] = (r.to || '').split('.');
-          return { from: `${toTbl}.${toCol}`, to: `${fromTbl}.${fromCol}` };
-        });
-        parsedRelationships = relsParentToChild;
-        updateDatabaseSchema({
-          tables: parsedTables,
-          relationships: parsedRelationships,
-        });
       }
 
       // Build a concise explanation for the chat (no raw SQL blocks)
@@ -400,10 +271,9 @@ const ChatBox = () => {
             ? "I generated the SQL statements shown in the query/migration panels."
             : "I generated the SQL statements above.";
         } else {
-          explanationOnly = buildSchemaSummary(parsedTables, parsedRelationships);
+          explanationOnly = "I generated the database schema. Check the Diagram tab to view it.";
         }
       }
-
 
       const aiMessage = { role: "ai", text: originalAiResponse };
       setChatMessages((prev) => [...prev, aiMessage]);
@@ -438,7 +308,6 @@ const ChatBox = () => {
     setGeneratedQueries,
     addQueryToHistory,
     updateDatabaseCode,
-    updateDatabaseSchema,
     updateHistorySchema,
     extractSQLCode,
     currentHistoryId,
