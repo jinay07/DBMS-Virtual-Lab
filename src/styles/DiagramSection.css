@@ -373,7 +373,6 @@
 /* Column Options */
 .column-menu {
   position: absolute;
-  min-width: 160px;
   background: #ffffff;
   border-radius: 5px;
   border: 1px solid rgba(0, 0, 0, 0.2);
@@ -390,7 +389,10 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  padding: 7px 7px;
+  padding-top: 7px;
+  padding-bottom: 7px;
+  padding-left: 7px;
+  padding-right: 14px;
   border-radius: 3px;
   cursor: pointer;
   font-size: 12px;
