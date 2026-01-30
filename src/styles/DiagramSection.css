@@ -1,4 +1,4 @@
-﻿/* DiagramSection.css
+/* DiagramSection.css
    Complete stylesheet for DiagramSection component
 */
 
@@ -373,7 +373,7 @@
 /* Column Options */
 .column-menu {
   position: absolute;
-  width: 140px;
+  min-width: 160px;
   background: #ffffff;
   border-radius: 5px;
   border: 1px solid rgba(0, 0, 0, 0.2);
@@ -388,22 +388,42 @@
 
 .column-menu-item {
   display: flex;
-  grid-template-columns: 20px 1fr;
   align-items: center;
-  gap: 10px;
+  gap: 6px;
   padding: 7px 7px;
   border-radius: 3px;
   cursor: pointer;
   font-size: 12px;
+  white-space: nowrap;
 }
 
 .menu-icon {
-  text-align: center;
-  width: 15px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+}
+
+.menu-icon svg {
+  color: #070707;
 }
 
 .column-menu-item:hover {
   background: #e1e1e1;
+}
+
+.column-menu-item.delete-option {
+  color: #dc2626;
+}
+
+.column-menu-item.delete-option:hover {
+  background: #ffe7e7;
+}
+
+.column-menu-item.delete-option .menu-icon svg {
+  color: #dc2626;
 }
 
 .table-row.column-active {

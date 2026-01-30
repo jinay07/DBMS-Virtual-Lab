@@ -3,11 +3,31 @@ import { useDatabaseContext } from '../context/DatabaseContext';
 import '../styles/DiagramSection.css';
 
 const columnActions = [
-  { id: 'rename', label: 'Rename Column', icon: '✏️' },
-  { id: 'nullable', label: 'Toggle Nullable', icon: '◇' },
-  { id: 'unique', label: 'Toggle Unique', icon: '🔒' },
-  { id: 'index', label: 'Create Index', icon: '📇' },
-  { id: 'delete', label: 'Delete Column', icon: '🗑️' }
+  { 
+    id: 'rename', 
+    label: 'Rename Column', 
+    icon: <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"/></svg> 
+  },
+  { 
+    id: 'nullable', 
+    label: 'Toggle Nullable', 
+    icon: <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="6" y="6" width="12" height="12" rx="1" transform="rotate(45 12 12)"/></svg> 
+  },
+  { 
+    id: 'unique', 
+    label: 'Toggle Unique', 
+    icon: <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg> 
+  },
+  { 
+    id: 'index', 
+    label: 'Create Index', 
+    icon: <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg> 
+  },
+  { 
+    id: 'delete', 
+    label: 'Delete Column', 
+    icon: <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg> 
+  }
 ];
 
 export default function DiagramSection() {
@@ -609,7 +629,7 @@ export default function DiagramSection() {
                         e.preventDefault();
                         const rowRect = e.currentTarget.getBoundingClientRect();
                         const containerRect = containerRef.current.getBoundingClientRect();
-                        const MENU_WIDTH = 140;
+                        const MENU_WIDTH = 160;
                         const GAP = 8;
                         const spaceRight = containerRect.right - rowRect.right;
                         const side = spaceRight > MENU_WIDTH ? 'right' : 'left';
@@ -683,22 +703,26 @@ export default function DiagramSection() {
           }}
         >
           {columnActions.map(a => {
-            // Dynamic labels based on column state
             let label = a.label;
+            let icon = a.icon;
+            
             if (a.id === 'nullable' && columnMenu) {
               label = columnMenu.column.nullable 
                 ? 'Make Non-Nullable' 
                 : 'Make Nullable';
+              icon = columnMenu.column.nullable
+                ? <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="6" y="6" width="12" height="12" rx="1" transform="rotate(45 12 12)"/></svg>
+                : <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="6" y="6" width="12" height="12" rx="1" transform="rotate(45 12 12)"/></svg>;
             } else if (a.id === 'unique' && columnMenu) {
               label = columnMenu.column.unique 
                 ? 'Remove Unique' 
                 : 'Make Unique';
             }
-            
+             
             return (
               <div
                 key={a.id}
-                className="column-menu-item"
+                className={`column-menu-item ${a.id === 'delete' ? 'delete-option' : ''}`}
                 onPointerDown={(e) => {
                   e.preventDefault();
                   e.stopPropagation();
@@ -709,7 +733,7 @@ export default function DiagramSection() {
                   e.stopPropagation();
                 }}
               >
-                <span className="menu-icon">{a.icon}</span>
+                <span className="menu-icon">{icon}</span>
                 <span>{label}</span>
               </div>
             );
