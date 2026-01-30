@@ -41,12 +41,11 @@ export default function MigrationSection() {
       )}
       <div className="editor-wrapper">
         <Editor
-          height={migrationErrors.length > 0 ? "calc(100% - 15px - 150px)" : "calc(100% - 15px)"}
+          height="100%"
           defaultLanguage="sql"
           value={value}
           theme="my-theme"
           beforeMount={handleEditorWillMount}
-
           onMount={(editor) => {
             setTimeout(() => {
               editor.layout();
