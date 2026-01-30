@@ -13,6 +13,18 @@
   height: 50px;
 }
 
+.header-session-name {
+  font-size: 15px;
+  font-weight: 500;
+  color: #333;
+  margin-left: 8px;
+  margin-right: auto;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 300px;
+}
+
 .header-btn {
   width: 38px;
   height: 38px;
