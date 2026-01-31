@@ -546,11 +546,14 @@ export default function DiagramSection() {
   /* ---------------- ICONS ---------------- */
   const getIcons = (c) => {
     const i = [];
-    if (c.pk) i.push('🔑');
-    if (c.identity) i.push('#');
-    if (c.unique) i.push('🔒');
-    if (!c.pk && !c.identity) i.push(c.nullable ? '◇' : '◆');
-    return i.join(' ');
+    if (c.pk) i.push(<svg key="pk" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg>);
+    if (c.identity) i.push(<svg key="identity" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 9h16M4 15h16M10 3v18M14 3v18"/></svg>);
+    if (c.unique) i.push(<svg key="unique" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>);
+    if (!c.pk && !c.identity) i.push(c.nullable ? 
+      <svg key="nullable" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="6" y="6" width="12" height="12" rx="1" transform="rotate(45 12 12)"/></svg> : 
+      <svg key="nonnullable" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="6" y="6" width="12" height="12" rx="1" transform="rotate(45 12 12)"/></svg>
+    );
+    return <>{i}</>;
   };
 
   /* ---------------- ANIMATION SEQUENCE ---------------- */
@@ -768,6 +771,9 @@ export default function DiagramSection() {
               label = columnMenu.column.unique 
                 ? 'Remove Unique' 
                 : 'Make Unique';
+              icon = columnMenu.column.unique
+                ? <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                : <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>;
             }
              
             return (
@@ -792,11 +798,11 @@ export default function DiagramSection() {
         </div>
       )}
       <div className="diagram-footer">
-        <div className="legend-item"><span>🔑</span>Primary Key</div>
-        <div className="legend-item"><span>#</span>Identity</div>
-        <div className="legend-item"><span>🔒</span>Unique</div>
-        <div className="legend-item"><span>◇</span>Nullable</div>
-        <div className="legend-item"><span>◆</span>Non-Nullable</div>
+        <div className="legend-item"><span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg></span>Primary Key</div>
+        <div className="legend-item"><span><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 9h16M4 15h16M10 3v18M14 3v18"/></svg></span>Identity</div>
+        <div className="legend-item"><span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></span>Unique</div>
+        <div className="legend-item"><span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="6" y="6" width="12" height="12" rx="1" transform="rotate(45 12 12)"/></svg></span>Nullable</div>
+        <div className="legend-item"><span><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="6" y="6" width="12" height="12" rx="1" transform="rotate(45 12 12)"/></svg></span>Non-Nullable</div>
       </div>
     </div>
   );
