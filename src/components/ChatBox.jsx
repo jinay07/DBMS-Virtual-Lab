@@ -84,25 +84,36 @@ const ChatBox = () => {
   const splitAndClassifySQL = (sql) => {
     if (!sql) return { migrationSQL: '', querySQL: '' };
 
-    // Split on semicolons not inside quotes (simple heuristic)
+    // Split on semicolons not inside quotes, then clean each statement
     const parts = sql
       .split(/;\s*(?=(?:[^'"]|'[^']*'|"[^"]*")*$)/)
       .map(s => s.trim())
+      .filter(Boolean)
+      .map(stmt => {
+        // Remove leading SQL comments (-- and /* */)
+        return stmt.replace(/^(?:--.*?(?:\n|$)|\/\*[\s\S]*?\*\/\s*)+/g, '').trim();
+      })
       .filter(Boolean);
 
     const migration = [];
     const queries = [];
 
     parts.forEach(stmt => {
-      const upper = stmt.toUpperCase();
       const normalized = stmt.endsWith(';') ? stmt : stmt + ';';
+      const stmtUpper = stmt.toUpperCase().replace(/\s+/g, ' ').trim();
 
       // DDL / schema-changing statements → migration
+      // Use cleaned statement for matching, more robust patterns
       if (
-        /^CREATE\s+/i.test(stmt) ||  // CREATE TABLE / VIEW / INDEX / DATABASE...
-        /^ALTER\s+/i.test(stmt) ||
-        /^DROP\s+/i.test(stmt) ||
-        /^TRUNCATE\s+/i.test(stmt)
+        /^CREATE\s+/i.test(stmtUpper) ||  // CREATE TABLE / VIEW / INDEX / DATABASE...
+        /^ALTER\s+/i.test(stmtUpper) ||
+        /^DROP\s+/i.test(stmtUpper) ||
+        /^TRUNCATE\s+/i.test(stmtUpper) ||
+        /^RENAME\s+/i.test(stmtUpper) ||
+        /^CREATE\s+INDEX\s+/i.test(stmtUpper) ||
+        /^DROP\s+INDEX\s+/i.test(stmtUpper) ||
+        /^GRANT\s+/i.test(stmtUpper) ||    // User/privilege management
+        /^REVOKE\s+/i.test(stmtUpper)     // User/privilege management
       ) {
         migration.push(normalized);
       } else {

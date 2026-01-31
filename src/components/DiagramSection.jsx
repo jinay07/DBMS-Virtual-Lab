@@ -51,6 +51,7 @@ export default function DiagramSection() {
   const [size, setSize] = useState({ width: 1200, height: 800 });
 
   const [columnMenu, setColumnMenu] = useState(null);
+  const columnMenuRef = useRef(null);
 
   useEffect(() => {
     const update = () => {
@@ -624,24 +625,68 @@ export default function DiagramSection() {
                           ? ' column-active'
                           : '')}
                       key={i}
+                      title="Click to open action menu"
                       onPointerDown={(e) => {
                         e.stopPropagation();
                         e.preventDefault();
                         const rowRect = e.currentTarget.getBoundingClientRect();
                         const containerRect = containerRef.current.getBoundingClientRect();
-                        const MENU_WIDTH = 160;
                         const GAP = 8;
-                        const spaceRight = containerRect.right - rowRect.right;
-                        const side = spaceRight > MENU_WIDTH ? 'right' : 'left';
-                        setColumnMenu({
+                        
+                        // First, position menu temporarily to measure it (hidden)
+                        const tempMenu = {
                           tableName: t.name,
                           column: c,
-                          x:
-                            side === 'right'
-                              ? rowRect.right - containerRect.left + GAP
-                              : rowRect.left - containerRect.left - MENU_WIDTH - GAP,
-                          y: rowRect.top - containerRect.top
-                        });
+                          x: 0,
+                          y: 0,
+                          positioned: false
+                        };
+                        setColumnMenu(tempMenu);
+                        
+                        // Use setTimeout to let the menu render and measure it
+                        setTimeout(() => {
+                          if (!columnMenuRef.current) return;
+                          
+                          const menuRect = columnMenuRef.current.getBoundingClientRect();
+                          const MENU_WIDTH = menuRect.width;
+                          const MENU_HEIGHT = menuRect.height;
+                          
+                          // Horizontal positioning
+                          const spaceRight = containerRect.right - rowRect.right;
+                          const spaceLeft = rowRect.left - containerRect.left;
+                          
+                          let menuX;
+                          if (spaceRight >= MENU_WIDTH + GAP) {
+                            menuX = rowRect.right - containerRect.left + GAP;
+                          } else if (spaceLeft >= MENU_WIDTH + GAP) {
+                            menuX = rowRect.left - containerRect.left - MENU_WIDTH - GAP;
+                          } else {
+                            menuX = rowRect.right - containerRect.left + GAP;
+                          }
+                          
+                          // Vertical positioning
+                          const spaceBelow = containerRect.bottom - rowRect.top;
+                          const spaceAbove = rowRect.top - containerRect.top;
+                          
+                          let menuY;
+                          if (spaceBelow >= MENU_HEIGHT) {
+                            menuY = rowRect.top - containerRect.top;
+                          } else if (spaceAbove >= MENU_HEIGHT) {
+                            menuY = rowRect.top - containerRect.top - MENU_HEIGHT + rowRect.height;
+                          } else if (spaceBelow >= spaceAbove) {
+                            menuY = rowRect.top - containerRect.top;
+                          } else {
+                            menuY = rowRect.top - containerRect.top - MENU_HEIGHT + rowRect.height;
+                          }
+                          
+                          setColumnMenu({
+                            tableName: t.name,
+                            column: c,
+                            x: menuX,
+                            y: menuY,
+                            positioned: true
+                          });
+                        }, 0);
                       }}
                     >
                       <span className="column-constraints">{getIcons(c)}</span>
@@ -693,8 +738,14 @@ export default function DiagramSection() {
       {/* RENDER COLUMN OPTIONS */}
       {columnMenu && (
         <div
+        ref={columnMenuRef}
           className="column-menu"
-          style={{ left: columnMenu.x, top: columnMenu.y }}
+          style={{ 
+            left: columnMenu.x, 
+            top: columnMenu.y,
+            opacity: columnMenu.positioned ? 1 : 0,
+            pointerEvents: columnMenu.positioned ? 'auto' : 'none'
+          }}
           onMouseDown={(e) => {
             e.stopPropagation();
           }}
