@@ -31,7 +31,7 @@ const columnActions = [
 ];
 
 export default function DiagramSection() {
-  const { schema = {}, sendInstructionFromDiagram } = useDatabaseContext() || {};
+  const { schema = {}, sendInstructionFromDiagram, isFinalized } = useDatabaseContext() || {};
   const hasTables = Array.isArray(schema.tables) && schema.tables.length > 0;
 
   const containerRef = useRef(null);
@@ -624,11 +624,12 @@ export default function DiagramSection() {
                         'table-row' +
                         (columnMenu &&
                           columnMenu.tableName === t.name &&
-                          columnMenu.column.name === c.name
+                          columnMenu.column.name === c.name &&
+                          isFinalized
                           ? ' column-active'
                           : '')}
                       key={i}
-                      title="Click to open action menu"
+                      title={isFinalized ? "Click to open action menu" : "Finalize the database to access action menu"}
                       onPointerDown={(e) => {
                         e.stopPropagation();
                         e.preventDefault();
@@ -739,7 +740,7 @@ export default function DiagramSection() {
       )}
 
       {/* RENDER COLUMN OPTIONS */}
-      {columnMenu && (
+      {columnMenu && isFinalized && (
         <div
         ref={columnMenuRef}
           className="column-menu"
