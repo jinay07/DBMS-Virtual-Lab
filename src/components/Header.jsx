@@ -7,10 +7,13 @@ import { useAuth } from '../context/AuthContext';
 
 const Header = () => {
   const { toggleSidebar } = useContext(SidebarContext);
-  const { startNewChat } = useDatabaseContext();
+  const { startNewChat, history, currentHistoryId } = useDatabaseContext();
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const [showLogoutModal, setShowLogoutModal] = React.useState(false);
+
+  const currentSession = history.find(item => item.id === currentHistoryId);
+  const sessionName = currentSession?.name?.replace(/_/g, ' ') || (currentHistoryId ? 'Untitled Database' : '');
 
   const handleLogoutClick = () => {
     setShowLogoutModal(true);
@@ -51,17 +54,22 @@ const Header = () => {
         </svg>
       </button>
 
+
       <button
         className="header-btn new-chat-btn"
         onClick={startNewChat}
         title="Start New Chat"
-      >
+        >
         <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1" strokeLinecap="round" strokeLinejoin="round">
           <line x1="12" y1="5" x2="12" y2="19"></line>
           <line x1="5" y1="12" x2="19" y2="12"></line>
         </svg>
       </button>
 
+      {sessionName && (
+        <span className="header-session-name">{sessionName}</span>
+      )}
+      
       <button
         className="header-btn"
         onClick={handleLogoutClick}
