@@ -3,15 +3,35 @@ import { useDatabaseContext } from '../context/DatabaseContext';
 import '../styles/DiagramSection.css';
 
 const columnActions = [
-  { id: 'rename', label: 'Rename Column', icon: '✏️' },
-  { id: 'nullable', label: 'Make Nullable', icon: '◇' },
-  { id: 'unique', label: 'Make Unique', icon: '🔒' },
-  { id: 'index', label: 'Create Index', icon: '📇' },
-  { id: 'delete', label: 'Delete Column', icon: '🗑️' }
+  { 
+    id: 'rename', 
+    label: 'Rename Column', 
+    icon: <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"/></svg> 
+  },
+  { 
+    id: 'nullable', 
+    label: 'Toggle Nullable', 
+    icon: <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="6" y="6" width="12" height="12" rx="1" transform="rotate(45 12 12)"/></svg> 
+  },
+  { 
+    id: 'unique', 
+    label: 'Toggle Unique', 
+    icon: <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg> 
+  },
+  { 
+    id: 'index', 
+    label: 'Create Index', 
+    icon: <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg> 
+  },
+  { 
+    id: 'delete', 
+    label: 'Delete Column', 
+    icon: <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg> 
+  }
 ];
 
 export default function DiagramSection() {
-  const { schema = {} } = useDatabaseContext() || {};
+  const { schema = {}, sendInstructionFromDiagram, isFinalized, databaseCode, finalizeDatabaseSchema } = useDatabaseContext() || {};
   const hasTables = Array.isArray(schema.tables) && schema.tables.length > 0;
 
   const containerRef = useRef(null);
@@ -31,6 +51,7 @@ export default function DiagramSection() {
   const [size, setSize] = useState({ width: 1200, height: 800 });
 
   const [columnMenu, setColumnMenu] = useState(null);
+  const columnMenuRef = useRef(null);
 
   useEffect(() => {
     const update = () => {
@@ -447,24 +468,92 @@ export default function DiagramSection() {
     });
   };
 
-  /* ---------------- CLOSE COLUMN OPTION MENU ---------------- */
 
-  useEffect(() => {
-    if (!columnMenu) return;
-    const close = () => setColumnMenu(null);
-    window.addEventListener('pointerdown', close);
-    return () => window.removeEventListener('pointerdown', close);
-  }, [columnMenu]);
+  /* ---------------- COLUMN ACTION HANDLERS ---------------- */
+  const handleColumnAction = async (actionId) => {
+    if (!columnMenu) {
+      console.warn('No column menu available');
+      return;
+    }
+    
+    if (!sendInstructionFromDiagram) {
+      console.warn('sendInstructionFromDiagram not available');
+      setColumnMenu(null);
+      return;
+    }
+    
+    const { tableName, column } = columnMenu;
+    const columnName = column.name;
+    const columnType = column.type;
+    
+    let prompt = '';
+    let autoSend = true;
+    
+    switch (actionId) {
+      case 'rename':
+        // For rename, just populate the input and let user provide the new name
+        prompt = `Rename the column "${columnName}" in the table "${tableName}" to: `;
+        autoSend = false;
+        break;
+        
+      case 'nullable':
+        // Toggle nullable/non-nullable
+        if (column.nullable) {
+          prompt = `Make the column "${columnName}" in the table "${tableName}" non-nullable (NOT NULL).`;
+        } else {
+          prompt = `Make the column "${columnName}" in the table "${tableName}" nullable (allow NULL values).`;
+        }
+        break;
+        
+      case 'unique':
+        // Toggle unique constraint
+        if (column.unique) {
+          prompt = `Remove the UNIQUE constraint from the column "${columnName}" in the table "${tableName}".`;
+        } else {
+          prompt = `Add a UNIQUE constraint to the column "${columnName}" in the table "${tableName}".`;
+        }
+        break;
+        
+      case 'index':
+        prompt = `Create an index on the column "${columnName}" in the table "${tableName}".`;
+        break;
+        
+      case 'delete':
+        prompt = `Delete the column "${columnName}" from the table "${tableName}".`;
+        break;
+        
+      default:
+        console.warn('Unknown action:', actionId);
+        setColumnMenu(null);
+        return;
+    }
+        
+    // Close menu first to prevent double-clicks
+    setColumnMenu(null);
+    
+    // Send instruction to ChatBox
+    try {
+      await sendInstructionFromDiagram({
+        text: prompt,
+        autoSend: autoSend
+      });
+    } catch (error) {
+      console.error('Error sending instruction:', error);
+    }
+  };
 
 
   /* ---------------- ICONS ---------------- */
   const getIcons = (c) => {
     const i = [];
-    if (c.pk) i.push('🔑');
-    if (c.identity) i.push('#');
-    if (c.unique) i.push('🔒');
-    if (!c.pk && !c.identity) i.push(c.nullable ? '◇' : '◆');
-    return i.join(' ');
+    if (c.pk) i.push(<svg key="pk" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg>);
+    if (c.identity) i.push(<svg key="identity" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 9h16M4 15h16M10 3v18M14 3v18"/></svg>);
+    if (c.unique) i.push(<svg key="unique" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>);
+    if (!c.pk && !c.identity) i.push(c.nullable ? 
+      <svg key="nullable" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="6" y="6" width="12" height="12" rx="1" transform="rotate(45 12 12)"/></svg> : 
+      <svg key="nonnullable" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="6" y="6" width="12" height="12" rx="1" transform="rotate(45 12 12)"/></svg>
+    );
+    return <>{i}</>;
   };
 
   /* ---------------- ANIMATION SEQUENCE ---------------- */
@@ -535,28 +624,73 @@ export default function DiagramSection() {
                         'table-row' +
                         (columnMenu &&
                           columnMenu.tableName === t.name &&
-                          columnMenu.column.name === c.name
+                          columnMenu.column.name === c.name &&
+                          isFinalized
                           ? ' column-active'
                           : '')}
                       key={i}
+                      title={isFinalized ? "Click to open action menu" : "Finalize the database to access action menu"}
                       onPointerDown={(e) => {
                         e.stopPropagation();
                         e.preventDefault();
                         const rowRect = e.currentTarget.getBoundingClientRect();
                         const containerRect = containerRef.current.getBoundingClientRect();
-                        const MENU_WIDTH = 140;
                         const GAP = 8;
-                        const spaceRight = containerRect.right - rowRect.right;
-                        const side = spaceRight > MENU_WIDTH ? 'right' : 'left';
-                        setColumnMenu({
+                        
+                        // First, position menu temporarily to measure it (hidden)
+                        const tempMenu = {
                           tableName: t.name,
                           column: c,
-                          x:
-                            side === 'right'
-                              ? rowRect.right - containerRect.left + GAP
-                              : rowRect.left - containerRect.left - MENU_WIDTH - GAP,
-                          y: rowRect.top - containerRect.top
-                        });
+                          x: 0,
+                          y: 0,
+                          positioned: false
+                        };
+                        setColumnMenu(tempMenu);
+                        
+                        // Use setTimeout to let the menu render and measure it
+                        setTimeout(() => {
+                          if (!columnMenuRef.current) return;
+                          
+                          const menuRect = columnMenuRef.current.getBoundingClientRect();
+                          const MENU_WIDTH = menuRect.width;
+                          const MENU_HEIGHT = menuRect.height;
+                          
+                          // Horizontal positioning
+                          const spaceRight = containerRect.right - rowRect.right;
+                          const spaceLeft = rowRect.left - containerRect.left;
+                          
+                          let menuX;
+                          if (spaceRight >= MENU_WIDTH + GAP) {
+                            menuX = rowRect.right - containerRect.left + GAP;
+                          } else if (spaceLeft >= MENU_WIDTH + GAP) {
+                            menuX = rowRect.left - containerRect.left - MENU_WIDTH - GAP;
+                          } else {
+                            menuX = rowRect.right - containerRect.left + GAP;
+                          }
+                          
+                          // Vertical positioning
+                          const spaceBelow = containerRect.bottom - rowRect.top;
+                          const spaceAbove = rowRect.top - containerRect.top;
+                          
+                          let menuY;
+                          if (spaceBelow >= MENU_HEIGHT) {
+                            menuY = rowRect.top - containerRect.top;
+                          } else if (spaceAbove >= MENU_HEIGHT) {
+                            menuY = rowRect.top - containerRect.top - MENU_HEIGHT + rowRect.height;
+                          } else if (spaceBelow >= spaceAbove) {
+                            menuY = rowRect.top - containerRect.top;
+                          } else {
+                            menuY = rowRect.top - containerRect.top - MENU_HEIGHT + rowRect.height;
+                          }
+                          
+                          setColumnMenu({
+                            tableName: t.name,
+                            column: c,
+                            x: menuX,
+                            y: menuY,
+                            positioned: true
+                          });
+                        }, 0);
                       }}
                     >
                       <span className="column-constraints">{getIcons(c)}</span>
@@ -606,32 +740,95 @@ export default function DiagramSection() {
       )}
 
       {/* RENDER COLUMN OPTIONS */}
-      {columnMenu && (
+      {columnMenu && isFinalized && (
         <div
+        ref={columnMenuRef}
           className="column-menu"
-          style={{ left: columnMenu.x, top: columnMenu.y }}
+          style={{ 
+            left: columnMenu.x, 
+            top: columnMenu.y,
+            opacity: columnMenu.positioned ? 1 : 0,
+            pointerEvents: columnMenu.positioned ? 'auto' : 'none'
+          }}
+          onMouseDown={(e) => {
+            e.stopPropagation();
+          }}
+          onClick={(e) => {
+            e.stopPropagation();
+          }}
         >
-          {columnActions.map(a => (
-            <div
-              key={a.id}
-              className="column-menu-item"
-              onClick={() => {
-                console.log(a.id, columnMenu.tableName, columnMenu.column);
-                setColumnMenu(null);
-              }}
-            >
-              <span className="menu-icon">{a.icon}</span>
-              <span>{a.label}</span>
-            </div>
-          ))}
+          {columnActions.map(a => {
+            let label = a.label;
+            let icon = a.icon;
+            
+            if (a.id === 'nullable' && columnMenu) {
+              label = columnMenu.column.nullable 
+                ? 'Make Non-Nullable' 
+                : 'Make Nullable';
+              icon = columnMenu.column.nullable
+                ? <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="6" y="6" width="12" height="12" rx="1" transform="rotate(45 12 12)"/></svg>
+                : <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="6" y="6" width="12" height="12" rx="1" transform="rotate(45 12 12)"/></svg>;
+            } else if (a.id === 'unique' && columnMenu) {
+              label = columnMenu.column.unique 
+                ? 'Remove Unique' 
+                : 'Make Unique';
+              icon = columnMenu.column.unique
+                ? <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                : <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>;
+            }
+             
+            return (
+              <div
+                key={a.id}
+                className={`column-menu-item ${a.id === 'delete' ? 'delete-option' : ''}`}
+                onPointerDown={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  console.log('Menu item clicked:', a.id);
+                  handleColumnAction(a.id);
+                }}
+                onMouseDown={(e) => {
+                  e.stopPropagation();
+                }}
+              >
+                <span className="menu-icon">{icon}</span>
+                <span>{label}</span>
+              </div>
+            );
+          })}
         </div>
       )}
+      
+      {/* Finalize Button for unfinalized databases */}
+      {!isFinalized && databaseCode && (
+        <div className="diagram-finalize-section">
+          <button 
+            className="diagram-finalize-btn"
+            onPointerDown={() => {
+              try {
+                finalizeDatabaseSchema();
+              } catch (error) {
+                console.error('Error finalizing:', error);
+              }
+            }}
+            title="Lock schema and enable query generation"
+          >
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
+              <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+            </svg>
+            Finalize Database
+          </button>
+          <div className="finalize-hint">Lock schema to save & enable queries</div>
+        </div>
+      )}
+      
       <div className="diagram-footer">
-        <div className="legend-item"><span>🔑</span>Primary Key</div>
-        <div className="legend-item"><span>#</span>Identity</div>
-        <div className="legend-item"><span>🔒</span>Unique</div>
-        <div className="legend-item"><span>◇</span>Nullable</div>
-        <div className="legend-item"><span>◆</span>Non-Nullable</div>
+        <div className="legend-item"><span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg></span>Primary Key</div>
+        <div className="legend-item"><span><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 9h16M4 15h16M10 3v18M14 3v18"/></svg></span>Identity</div>
+        <div className="legend-item"><span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></span>Unique</div>
+        <div className="legend-item"><span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="6" y="6" width="12" height="12" rx="1" transform="rotate(45 12 12)"/></svg></span>Nullable</div>
+        <div className="legend-item"><span><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="6" y="6" width="12" height="12" rx="1" transform="rotate(45 12 12)"/></svg></span>Non-Nullable</div>
       </div>
     </div>
   );
