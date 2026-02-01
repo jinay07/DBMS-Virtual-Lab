@@ -3,13 +3,27 @@ import { useDatabaseContext } from '../context/DatabaseContext';
 import { getApiKey } from '../utils/apiKeyStore'
 import { useLocation } from 'react-router-dom';
 import ApiKeyInlineButton from './ApiKeyInlineButton';
+import CodeBlock from './CodeBlock';
 import '../styles/ChatBox.css';
 
 const ChatBox = () => {
   const [message, setMessage] = useState('');
   const [loading, setLoading] = useState(false);
   const [showScrollDown, setShowScrollDown] = useState(false);
-  const { updateDatabaseCode, updateDatabaseSchema, registerInstructionHandler, isFinalized, finalizedSchema, setGeneratedQueries, addQueryToHistory, currentHistoryId, chatMessages, setChatMessages, saveChatMessage } = useDatabaseContext();
+  const {
+    updateDatabaseCode,
+    registerInstructionHandler,
+    isFinalized,
+    finalizedSchema,
+    setGeneratedQueries,
+    addQueryToHistory,
+    updateHistorySchema,
+    currentHistoryId,
+    chatMessages,
+    setChatMessages,
+    saveChatMessage,
+    databaseCode
+  } = useDatabaseContext();
   const textareaRef = useRef(null);
   const formRef = useRef(null);
   const chatContainerRef = useRef(null);
@@ -27,9 +41,9 @@ const ChatBox = () => {
   useEffect(() => {
     if (location.state?.initialPrompt) {
       setMessage(location.state.initialPrompt);
-      // Optional: Clear state so it doesn't persist if we navigate back and forth? 
+      // Optional: Clear state so it doesn't persist if we navigate back and forth?
       // React Router state persists on refresh, but usually good to clear strictly if we only want it once.
-      // But clearing location state is hard without navigating again. 
+      // But clearing location state is hard without navigating again.
       // We can just rely on this effect running only on mount/location change.
 
       // Focus the textarea
@@ -37,7 +51,7 @@ const ChatBox = () => {
         textareaRef.current.focus();
       }
 
-      // Clear the state from history to prevent re-populating on refresh if desired, 
+      // Clear the state from history to prevent re-populating on refresh if desired,
       // but for now let's just leave it as handled.
       window.history.replaceState({}, document.title)
     }
@@ -67,6 +81,54 @@ const ChatBox = () => {
     return createOnly.length ? createOnly.map(s => s.endsWith(';') ? s : s + ';').join('\n\n') : '';
   };
 
+  // Split SQL into migration (DDL) vs query (DML/SELECT) statements
+  const splitAndClassifySQL = (sql) => {
+    if (!sql) return { migrationSQL: '', querySQL: '' };
+
+    // Split on semicolons not inside quotes, then clean each statement
+    const parts = sql
+      .split(/;\s*(?=(?:[^'"]|'[^']*'|"[^"]*")*$)/)
+      .map(s => s.trim())
+      .filter(Boolean)
+      .map(stmt => {
+        // Remove leading SQL comments (-- and /* */)
+        return stmt.replace(/^(?:--.*?(?:\n|$)|\/\*[\s\S]*?\*\/\s*)+/g, '').trim();
+      })
+      .filter(Boolean);
+
+    const migration = [];
+    const queries = [];
+
+    parts.forEach(stmt => {
+      const normalized = stmt.endsWith(';') ? stmt : stmt + ';';
+      const stmtUpper = stmt.toUpperCase().replace(/\s+/g, ' ').trim();
+
+      // DDL / schema-changing statements → migration
+      // Use cleaned statement for matching, more robust patterns
+      if (
+        /^CREATE\s+/i.test(stmtUpper) ||  // CREATE TABLE / VIEW / INDEX / DATABASE...
+        /^ALTER\s+/i.test(stmtUpper) ||
+        /^DROP\s+/i.test(stmtUpper) ||
+        /^TRUNCATE\s+/i.test(stmtUpper) ||
+        /^RENAME\s+/i.test(stmtUpper) ||
+        /^CREATE\s+INDEX\s+/i.test(stmtUpper) ||
+        /^DROP\s+INDEX\s+/i.test(stmtUpper) ||
+        /^GRANT\s+/i.test(stmtUpper) ||    // User/privilege management
+        /^REVOKE\s+/i.test(stmtUpper)     // User/privilege management
+      ) {
+        migration.push(normalized);
+      } else {
+        // Everything else (SELECT/INSERT/UPDATE/DELETE/… ) → query
+        queries.push(normalized);
+      }
+    });
+
+    return {
+      migrationSQL: migration.join('\n\n'),
+      querySQL: queries.join('\n\n'),
+    };
+  };
+
   // Extract SQL code from response
   const extractSQLCode = useCallback((text, filterCreate = true) => {
     const sqlRegex = /```(?:sql)?\s*([\s\S]*?)\s*```/g;
@@ -93,121 +155,22 @@ const ChatBox = () => {
     return filterCreate ? filterToCreateOnly(joined) : joined;
   }, []);
 
-  // Remove code blocks from text
+  // Remove code blocks from text (for concise chat explanations)
   const removeCodeBlocks = (text) => {
     return text.replace(/```[\s\S]*?```/g, '').trim();
   };
-
-  // Build a concise, human-readable summary from parsed schema
-  const buildSchemaSummary = (tables, relationships) => {
-    if (!tables || tables.length === 0) return 'No tables were created.';
-    const lines = [];
-    lines.push(`Created ${tables.length} table${tables.length > 1 ? 's' : ''}.`);
-    tables.forEach(t => {
-      const colList = (t.columns || []).map(c => {
-        const flags = [];
-        if (c.pk) flags.push('PK');
-        if (c.unique) flags.push('UNIQUE');
-        if (!c.nullable) flags.push('NOT NULL');
-        if (c.identity) flags.push('IDENTITY');
-        return `${c.name} ${String(c.type).toLowerCase()}${flags.length ? ' [' + flags.join(', ') + ']' : ''}`;
-      });
-      const colsStr = colList.join(', ');
-      const capitalizedName = t.name.charAt(0).toUpperCase() + t.name.slice(1);
-      lines.push(`- <span class="msg-label">${capitalizedName}:</span> <span class="msg-details">${colsStr}</span>`);
-    });
-    if (relationships && relationships.length) {
-      const rels = relationships.map(r => `${r.from} -> ${r.to}`);
-      lines.push(`<span class="msg-label">Relationships (${relationships.length}):</span> <span class="msg-details">${rels.join('; ')}</span>`);
-    }
-    return lines.join('\n');
-  };
-
-  function parseSQLToSchemaAndRelations(rawSql) {
-    const noLineComments = rawSql.replace(/--.*$/gm, '');
-    const noBlockComments = noLineComments.replace(/\/\*[\s\S]*?\*\//g, '');
-    const sql = noBlockComments;
-
-    const tableRegex = /CREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?([\w_]+)\s*\(([\s\S]*?)\)(?:\s*ENGINE\s*=\s*\w+)?(?:\s*DEFAULT\s+CHARSET\s*=\s*\w+)?(?:\s*COLLATE\s*=\s*[\w_]+)?\s*;/gi;
-    const fkRegex = /FOREIGN\s+KEY\s*\(([^)]+)\)\s+REFERENCES\s+([\w_]+)\s*\(([^)]+)\)/gi;
-    const inlinePK = /\bPRIMARY\s+KEY\b/i;
-    const identityRx = /\bIDENTITY\b|\bAUTO_INCREMENT\b/i;
-    const uniqueRx = /\bUNIQUE\b/i;
-
-    const tables = [];
-    const relationships = [];
-
-    let tblMatch;
-    while ((tblMatch = tableRegex.exec(sql)) !== null) {
-      const tableName = tblMatch[1];
-      const body = tblMatch[2];
-
-      const lines = body
-        .split(/,(?![^(]*\))/)
-        .map(l => l.trim())
-        .filter(l => l.length);
-
-      const tableLevelPK = new Set();
-      const tableLevelUnique = new Set();
-
-      lines.forEach(l => {
-        const pkMatch = l.match(/^PRIMARY\s+KEY\s*\(([^)]+)\)/i);
-        if (pkMatch) {
-          pkMatch[1].split(',').map(c => c.trim()).forEach(c => tableLevelPK.add(c));
-        }
-
-        const uniqueMatch = l.match(/^(?:UNIQUE\s+KEY\s*\(([^)]+)\)|UNIQUE\s*\(([^)]+)\))/i);
-        if (uniqueMatch) {
-          const cols = uniqueMatch[1] || uniqueMatch[2];
-          cols.split(',').map(c => c.trim()).forEach(c => tableLevelUnique.add(c));
-        }
-      });
-
-      const columns = [];
-      lines.forEach(l => {
-        if (/^(PRIMARY|FOREIGN|UNIQUE|CHECK|CONSTRAINT)\b/i.test(l)) return;
-
-        const colDef = l.match(/^([\w_]+)\s+([^\s]+)(.*)$/i);
-        if (!colDef) return;
-        const [, name, type, rest] = colDef;
-        const RU = rest.toUpperCase();
-
-        const pk = inlinePK.test(rest) || tableLevelPK.has(name);
-        const identity = identityRx.test(RU);
-        const nullable = !/NOT\s+NULL/i.test(RU);
-        const unique = uniqueRx.test(rest) || tableLevelUnique.has(name);
-
-        columns.push({ name, type, pk, identity, nullable, unique });
-      });
-
-      let fkMatch;
-      while ((fkMatch = fkRegex.exec(body)) !== null) {
-        const fromCols = fkMatch[1].split(',').map(c => c.trim());
-        const toTable = fkMatch[2].trim();
-        const toCols = fkMatch[3].split(',').map(c => c.trim());
-
-        fromCols.forEach((fc, i) => {
-          relationships.push({
-            from: `${tableName}.${fc}`,
-            to: `${toTable}.${toCols[i]}`
-          });
-        });
-      }
-
-      tables.push({ name: tableName, columns });
-    }
-
-    return { tables, relationships };
-  }
 
   const handleSubmit = useCallback(async (e, customMessage = null) => {
     if (e) e.preventDefault();
     const messageToSend = customMessage || message;
     if (!messageToSend.trim()) return;
 
+    // Get current migration code for context
+    const currentMigrationCode = !isFinalized ? (databaseCode || '') : '';
+    
     const hiddenInstruction = isFinalized
-      ? `\n\nCONTEXT: The user has a finalized database with the following schema:\n${finalizedSchema}\n\nTASK: Respond to the user's request. You can:\n1. Generate SELECT queries for data retrieval\n2. Suggest ALTER TABLE statements to add/modify columns in existing tables\n3. Suggest CREATE TABLE for new tables that fit within this database's context\n\nRESTRICTIONS:\n- DO NOT create entirely new databases (no CREATE DATABASE)\n- DO NOT suggest DROP DATABASE or major restructuring\n- Keep modifications within the context of the existing schema\n- For queries: provide clear SELECT statements with JOINs, WHERE, GROUP BY as needed\n- For schema changes: provide ALTER TABLE or CREATE TABLE statements\n- Always provide SQL in fenced code blocks (\`\`\`sql)\n- Include brief explanations`
-      : "\n\nCONTEXT: The user wants to create a new database schema.\n\nREQUIREMENTS:\n1. Create database in MySQL syntax\n2. Only include tables explicitly requested by the user; DO NOT add extra tables\n3. Model relationships as parent→child with FOREIGN KEY constraints INLINE in child tables\n4. Use appropriate data types: VARCHAR(length), TEXT, DATETIME, BOOLEAN, INT UNSIGNED\n5. Include NOT NULL and UNIQUE constraints where appropriate\n6. RESPOND WITH ONLY ONE FENCED SQL CODE BLOCK (\`\`\`sql)\n7. STRICTLY INCLUDE ONLY CREATE DATABASE and CREATE TABLE statements\n8. DO NOT include: INSERT, UPDATE, DELETE, SELECT, DROP, TRUNCATE, ALTER, COMMENT\n9. DO NOT add any prose outside the code block";
+    ? `\n\nCONTEXT: The user has a finalized database with the following schema:\n${finalizedSchema}\n\nTASK: Respond to the user's request. You can:\n1. Generate SELECT queries for data retrieval\n2. Suggest ALTER TABLE statements to add/modify columns in existing tables\n3. Suggest CREATE TABLE for new tables that fit within this database's context\n\nRESTRICTIONS:\n- DO NOT create entirely new databases (no CREATE DATABASE)\n- DO NOT suggest DROP DATABASE or major restructuring\n- Keep modifications within the context of the existing schema\n- For queries: provide clear SELECT statements with JOINs, WHERE, GROUP BY as needed\n- For schema changes: provide ALTER TABLE or CREATE TABLE statements\n- Use MySQL syntax\n- Always provide SQL in fenced code blocks (\`\`\`sql)\n- DO NOT include SQL comments (--) or /* */ inside code blocks\n- Include brief explanations OUTSIDE the code block`
+    : `\n\nCONTEXT: The user is in SCHEMA DESIGN MODE (database not finalized yet).${currentMigrationCode ? `\n\nCURRENT MIGRATION CODE:\n${currentMigrationCode}\n` : ''}\n\nIMPORTANT GUIDELINES:\n1. If the user asks to CREATE/DESIGN a database schema:\n   - Output the COMPLETE database schema (all CREATE DATABASE and CREATE TABLE statements)\n   - The app will handle replacing the current schema automatically\n   - Use MySQL syntax\n   - Only include tables explicitly requested by the user; DO NOT add extra tables\n   - Model relationships as parent→child with FOREIGN KEY constraints INLINE in child tables\n   - Use appropriate MySQL data types: VARCHAR(length), TEXT, DATETIME, BOOLEAN, INT UNSIGNED, DECIMAL, etc.\n   - Include NOT NULL and UNIQUE constraints where appropriate\n   - Use AUTO_INCREMENT for primary keys\n\n2. If the user asks about SELECT/INSERT/UPDATE/DELETE/ALTER queries:\n   - Politely inform them these operations require a finalized database\n   - Suggest they finalize the database first using the "Finalize Database" button\n\n3. For general questions or clarifications about database design:\n   - Answer normally without generating SQL\n   - Provide helpful guidance about schema design\n\nOUTPUT FORMAT:\n- Use MySQL syntax for all SQL code\n- ONLY output CREATE DATABASE and CREATE TABLE statements in code blocks\n- DO NOT include: INSERT, UPDATE, DELETE, SELECT, DROP, TRUNCATE, ALTER statements\n- DO NOT include SQL comments (--) or /* */ inside the \`\`\`sql code blocks\n- Provide Brief Explanations of all tables with proper format OUTSIDE the code block\n- Use fenced code blocks: \`\`\`sql for all SQL code`;
 
     const formattedMessage = message.trim().endsWith(".")
       ? message.trim()
@@ -282,60 +245,53 @@ const ChatBox = () => {
 
       const sqlCode = extractSQLCode(aiResponse, !isFinalized);
       let explanationOnly = removeCodeBlocks(aiResponse);
-      let parsedTables = [];
-      let parsedRelationships = [];
+
+      // Store the original AI response with code blocks for chat history
+      const originalAiResponse = aiResponse;
 
       if (isFinalized && sqlCode) {
-        // In query mode: could be SELECT queries or ALTER/CREATE statements for modifications
-        setGeneratedQueries(sqlCode);
-        addQueryToHistory(sqlCode, messageToSend);
+        // In query mode: separate schema-changing SQL from data queries
+        const { migrationSQL, querySQL } = splitAndClassifySQL(sqlCode);
 
-        // If there are ALTER TABLE or new CREATE TABLE statements, update the schema
-        if (sqlCode.match(/ALTER\s+TABLE|CREATE\s+TABLE/i)) {
-          // Extract only CREATE TABLE statements to update schema
-          const createTableStatements = sqlCode.match(/CREATE\s+TABLE[\s\S]*?;/gi) || [];
-          if (createTableStatements.length > 0) {
-            const newSchemaSQL = `${finalizedSchema}\n\n${createTableStatements.join('\n\n')}`;
-            updateDatabaseCode(newSchemaSQL);
-            const parsed = parseSQLToSchemaAndRelations(newSchemaSQL);
-            parsedTables = parsed.tables || [];
-            const relsParentToChild = (parsed.relationships || []).map(r => {
-              const [fromTbl, fromCol] = (r.from || '').split('.');
-              const [toTbl, toCol] = (r.to || '').split('.');
-              return { from: `${toTbl}.${toCol}`, to: `${fromTbl}.${fromCol}` };
-            });
-            parsedRelationships = relsParentToChild;
-            updateDatabaseSchema({
-              tables: parsedTables,
-              relationships: parsedRelationships,
-            });
-          }
+        // Data queries (SELECT / INSERT / UPDATE / DELETE / etc.) → query section
+        if (querySQL) {
+          setGeneratedQueries(prev =>
+            prev && prev.trim()
+              ? `${prev.trim()}\n\n${querySQL}`
+              : querySQL
+          );
+          addQueryToHistory(querySQL, messageToSend);
+        }
+
+        // Schema changes (CREATE / ALTER / DROP / TRUNCATE / etc.) → migration section
+        if (migrationSQL) {
+          const baseSchema = (finalizedSchema || '').trim();
+          const newSchemaSQL = baseSchema
+            ? `${baseSchema}\n\n${migrationSQL}`
+            : migrationSQL;
+
+          updateDatabaseCode(newSchemaSQL);
+
+          // Persist updated schema to history / Firestore
+          await updateHistorySchema(newSchemaSQL);
         }
       } else if (sqlCode && !isFinalized) {
+        // In unfinalized mode: REPLACE entire migration code (don't append)
         updateDatabaseCode(sqlCode);
-        const parsed = parseSQLToSchemaAndRelations(sqlCode);
-        parsedTables = parsed.tables || [];
-        const relsParentToChild = (parsed.relationships || []).map(r => {
-          const [fromTbl, fromCol] = (r.from || '').split('.');
-          const [toTbl, toCol] = (r.to || '').split('.');
-          return { from: `${toTbl}.${toCol}`, to: `${fromTbl}.${fromCol}` };
-        });
-        parsedRelationships = relsParentToChild;
-        updateDatabaseSchema({
-          tables: parsedTables,
-          relationships: parsedRelationships,
-        });
       }
 
+      // Build a concise explanation for the chat (no raw SQL blocks)
       if (!explanationOnly) {
         if (isFinalized) {
-          explanationOnly = sqlCode ? `Here are the SQL queries:\n\n${sqlCode}` : "I generated the queries above.";
+          explanationOnly = sqlCode
+            ? "I generated the SQL statements shown in the query/migration panels."
+            : "I generated the SQL statements above.";
         } else {
-          explanationOnly = buildSchemaSummary(parsedTables, parsedRelationships);
+          explanationOnly = "I generated the database schema. Check the Diagram tab to view it.";
         }
       }
 
-      const aiMessage = { role: "ai", text: explanationOnly };
+      const aiMessage = { role: "ai", text: originalAiResponse };
       setChatMessages((prev) => [...prev, aiMessage]);
 
       // Save AI message to Firestore if we have a history ID (after finalization)
@@ -360,7 +316,21 @@ const ChatBox = () => {
     } finally {
       setLoading(false);
     }
-  }, [message, isFinalized, finalizedSchema, apiKey, setGeneratedQueries, addQueryToHistory, updateDatabaseCode, updateDatabaseSchema, extractSQLCode, currentHistoryId, saveChatMessage, setChatMessages]);
+  }, [
+    message,
+    isFinalized,
+    finalizedSchema,
+    apiKey,
+    setGeneratedQueries,
+    addQueryToHistory,
+    updateDatabaseCode,
+    updateHistorySchema,
+    extractSQLCode,
+    currentHistoryId,
+    saveChatMessage,
+    setChatMessages,
+    databaseCode
+  ]);
 
   const handleKeyDown = (e) => {
     if (e.key === 'Enter' && !e.shiftKey) {
@@ -417,7 +387,11 @@ const ChatBox = () => {
         if (textareaRef.current) textareaRef.current.focus();
 
         if (autoSend && text.trim()) {
-          await handleSubmit(null, text);
+          //simulate chat send thing
+          if (!formRef.current) return;
+          setTimeout(() => {
+            formRef.current?.requestSubmit();
+          }, 0);
         }
       });
     }
@@ -504,82 +478,157 @@ const ChatBox = () => {
   };
 
   const formatAIMessage = (text) => {
-    const lines = text.split('\n');
+    if (!text) return null;
 
+    // Check if this is an explanation-only message (no code blocks)
+    // or the original AI response with code blocks
+    const hasCodeBlocks = text.includes('```');
+    
+    if (!hasCodeBlocks) {
+      // This is an explanation-only message, format it as before
+      const result = formatExplanationOnly(text);
+      return result || null; // Return null if formatting resulted in empty content
+    }
+
+    // This is the original AI response with code blocks, parse and render them
+    return formatMessageWithCodeBlocks(text);
+  };
+
+  const formatExplanationOnly = (text) => {
+    if (!text?.trim()) return null;
+  
+    const lines = text.split('\n');
     const firstLine = lines[0]?.trim();
     const isFirstLineSummary = firstLine && (
       /^Created \d+ tables?\.$/i.test(firstLine) ||
       /^Generated \d+ queries?\.$/i.test(firstLine) ||
       firstLine.match(/\.$/)
     );
-
-    let formatted = text;
-
-    if (isFirstLineSummary) {
-      formatted = `${firstLine}\n${lines.slice(1).join('\n')}`;
-    }
-
+  
+    let formatted = isFirstLineSummary 
+      ? `${firstLine}\n${lines.slice(1).join('\n')}`
+      : text;
+  
+    // First, convert bullet points (before processing asterisks for italics)
+    formatted = formatted
+      .replace(/^\s*[-*]\s+/gm, '• ')
+      .replace(/\n\s*[*]\s+/g, '\n• ')
+      .replace(/\n\s*\d+\.\s+/g, '\n• ');
+    
+    // Then convert markdown formatting
     formatted = formatted
       .replace(/\*\*\*([^*]+)\*\*\*/g, '<em>$1</em>')
       .replace(/\*\*([^*]+)\*\*/g, '$1')
       .replace(/\*([^*]+)\*/g, '<em>$1</em>')
       .replace(/__([^_]+)__/g, '$1')
       .replace(/`([^`]+)`/g, '<code>$1</code>')
-      .replace(/^\s*[-*]\s+/gm, '• ')
-      .replace(/\n\s*[*]\s+/g, '\n• ')
-      .replace(/\n\s*\d+\.\s+/g, '\n• ');
-
-    formatted = formatted.replace(/^#+\s*(.+)$/gm, (m, p1) => `${p1}`);
-
+      .replace(/^#+\s*(.+)$/gm, (m, p1) => `${p1}`);
+  
     const processedLines = formatted.split('\n');
-    const result = [];
     let inList = false;
     let listItems = [];
-
+    const rendered = [];
+  
     processedLines.forEach((line, idx) => {
       const trimmed = line.trim();
-
+  
       if (trimmed.startsWith('• ')) {
         inList = true;
         let content = trimmed.substring(2).trim();
-
-        // Handle "Label: Details" pattern for list items
+  
         if (content.includes(':') && !content.includes('class="msg-label"')) {
           const colonIndex = content.indexOf(':');
           const label = content.substring(0, colonIndex).trim();
           const details = content.substring(colonIndex + 1).trim();
-
+  
           if (label && details) {
             const capitalizedLabel = label.charAt(0).toUpperCase() + label.slice(1);
             content = `<span class="msg-label">${capitalizedLabel}:</span> <span class="msg-details">${details}</span>`;
           }
         }
-
+  
         listItems.push(<li key={`li-${idx}`} dangerouslySetInnerHTML={{ __html: content }} />);
       } else {
         if (inList) {
-          result.push(<ul key={`ul-${idx}`}>{listItems}</ul>);
+          rendered.push(<ul key={`ul-${idx}`}>{listItems}</ul>);
           listItems = [];
           inList = false;
         }
-
-        if (trimmed !== '') {
-          if (trimmed.includes('<strong>') || trimmed.includes('<em>') || trimmed.includes('<code>') || trimmed.includes('<span')) {
-            result.push(<div key={`text-${idx}`} dangerouslySetInnerHTML={{ __html: trimmed }} />);
-          } else {
-            result.push(<div key={`text-${idx}`}>{trimmed}</div>);
-          }
-        } else if (result.length > 0) {
-          result.push(<br key={`br-${idx}`} />);
+  
+        if (trimmed) {
+          const hasHTML = /(<strong>|<em>|<code>|<span)/.test(trimmed);
+          rendered.push(
+            hasHTML 
+              ? <div key={`text-${idx}`} dangerouslySetInnerHTML={{ __html: trimmed }} />
+              : <div key={`text-${idx}`}>{trimmed}</div>
+          );
+        } else if (idx > 0 && processedLines[idx - 1]?.trim() && rendered.length > 0) {
+          rendered.push(<br key={`br-${idx}`} />);
         }
       }
     });
-
+  
     if (inList && listItems.length > 0) {
-      result.push(<ul key="ul-final">{listItems}</ul>);
+      rendered.push(<ul key="ul-final">{listItems}</ul>);
     }
-
-    return result.length > 0 ? result : text;
+  
+    return rendered.length > 0 ? rendered : null;
+  };
+  
+  const formatMessageWithCodeBlocks = (text) => {
+    const blocks = [];
+    const codeFenceRegex = /```(\w+)?\s*([\s\S]*?)```/g;
+    let lastIndex = 0;
+    let match;
+  
+    while ((match = codeFenceRegex.exec(text)) !== null) {
+      if (match.index > lastIndex) {
+        const textContent = text.slice(lastIndex, match.index).trim();
+        if (textContent) {
+          blocks.push({ type: 'text', content: textContent });
+        }
+      }
+  
+      const codeContent = match[2].replace(/^\n+/, '').replace(/\n+$/, '');
+      blocks.push({
+        type: 'code',
+        lang: (match[1] || '').toLowerCase(),
+        content: codeContent
+      });
+      lastIndex = codeFenceRegex.lastIndex;
+    }
+  
+    if (lastIndex < text.length) {
+      const remainingText = text.slice(lastIndex).trim();
+      if (remainingText) {
+        blocks.push({ type: 'text', content: remainingText });
+      }
+    }
+  
+    const rendered = [];
+  
+    blocks.forEach((block, blockIdx) => {
+      if (block.type === 'code') {
+        rendered.push(
+          <CodeBlock key={`code-${blockIdx}`} language={block.lang}>
+            {block.content}
+          </CodeBlock>
+        );
+      } else {
+        const textBlocks = formatExplanationOnly(block.content);
+        if (textBlocks) {
+          if (Array.isArray(textBlocks)) {
+            rendered.push(...textBlocks.map((el, idx) => 
+              React.cloneElement(el, { key: `text-${blockIdx}-${idx}` })
+            ));
+          } else {
+            rendered.push(<div key={`text-${blockIdx}`}>{textBlocks}</div>);
+          }
+        }
+      }
+    });
+  
+    return rendered.length > 0 ? rendered : text;
   };
 
   const isLargeMessage = (text) => {
