@@ -21,7 +21,8 @@ const ChatBox = () => {
     currentHistoryId,
     chatMessages,
     setChatMessages,
-    saveChatMessage
+    saveChatMessage,
+    databaseCode
   } = useDatabaseContext();
   const textareaRef = useRef(null);
   const formRef = useRef(null);
@@ -164,9 +165,12 @@ const ChatBox = () => {
     const messageToSend = customMessage || message;
     if (!messageToSend.trim()) return;
 
+    // Get current migration code for context
+    const currentMigrationCode = !isFinalized ? (databaseCode || '') : '';
+    
     const hiddenInstruction = isFinalized
-      ? `\n\nCONTEXT: The user has a finalized database with the following schema:\n${finalizedSchema}\n\nTASK: Respond to the user's request. You can:\n1. Generate SELECT queries for data retrieval\n2. Suggest ALTER TABLE statements to add/modify columns in existing tables\n3. Suggest CREATE TABLE for new tables that fit within this database's context\n\nRESTRICTIONS:\n- DO NOT create entirely new databases (no CREATE DATABASE)\n- DO NOT suggest DROP DATABASE or major restructuring\n- Keep modifications within the context of the existing schema\n- For queries: provide clear SELECT statements with JOINs, WHERE, GROUP BY as needed\n- For schema changes: provide ALTER TABLE or CREATE TABLE statements\n- Always provide SQL in fenced code blocks (\`\`\`sql)\n- Include brief explanations`
-      : "\n\nCONTEXT: The user wants to create a new database schema.\n\nREQUIREMENTS:\n1. Create database in MySQL syntax\n2. Only include tables explicitly requested by the user; DO NOT add extra tables\n3. Model relationships as parent→child with FOREIGN KEY constraints INLINE in child tables\n4. Use appropriate data types: VARCHAR(length), TEXT, DATETIME, BOOLEAN, INT UNSIGNED\n5. Include NOT NULL and UNIQUE constraints where appropriate\n6. Provide SQL in fenced code blocks (\`\`\`sql)\n7. STRICTLY INCLUDE ONLY CREATE DATABASE and CREATE TABLE statements\n8. DO NOT include: INSERT, UPDATE, DELETE, SELECT, DROP, TRUNCATE, ALTER, COMMENT\n9. Include a brief explanation of the schema design and relationships after the SQL code block";
+    ? `\n\nCONTEXT: The user has a finalized database with the following schema:\n${finalizedSchema}\n\nTASK: Respond to the user's request. You can:\n1. Generate SELECT queries for data retrieval\n2. Suggest ALTER TABLE statements to add/modify columns in existing tables\n3. Suggest CREATE TABLE for new tables that fit within this database's context\n\nRESTRICTIONS:\n- DO NOT create entirely new databases (no CREATE DATABASE)\n- DO NOT suggest DROP DATABASE or major restructuring\n- Keep modifications within the context of the existing schema\n- For queries: provide clear SELECT statements with JOINs, WHERE, GROUP BY as needed\n- For schema changes: provide ALTER TABLE or CREATE TABLE statements\n- Use MySQL syntax\n- Always provide SQL in fenced code blocks (\`\`\`sql)\n- DO NOT include SQL comments (--) or /* */ inside code blocks\n- Include brief explanations OUTSIDE the code block`
+    : `\n\nCONTEXT: The user is in SCHEMA DESIGN MODE (database not finalized yet).${currentMigrationCode ? `\n\nCURRENT MIGRATION CODE:\n${currentMigrationCode}\n` : ''}\n\nIMPORTANT GUIDELINES:\n1. If the user asks to CREATE/DESIGN a database schema:\n   - Output the COMPLETE database schema (all CREATE DATABASE and CREATE TABLE statements)\n   - The app will handle replacing the current schema automatically\n   - Use MySQL syntax\n   - Only include tables explicitly requested by the user; DO NOT add extra tables\n   - Model relationships as parent→child with FOREIGN KEY constraints INLINE in child tables\n   - Use appropriate MySQL data types: VARCHAR(length), TEXT, DATETIME, BOOLEAN, INT UNSIGNED, DECIMAL, etc.\n   - Include NOT NULL and UNIQUE constraints where appropriate\n   - Use AUTO_INCREMENT for primary keys\n\n2. If the user asks about SELECT/INSERT/UPDATE/DELETE/ALTER queries:\n   - Politely inform them these operations require a finalized database\n   - Suggest they finalize the database first using the "Finalize Database" button\n\n3. For general questions or clarifications about database design:\n   - Answer normally without generating SQL\n   - Provide helpful guidance about schema design\n\nOUTPUT FORMAT:\n- Use MySQL syntax for all SQL code\n- ONLY output CREATE DATABASE and CREATE TABLE statements in code blocks\n- DO NOT include: INSERT, UPDATE, DELETE, SELECT, DROP, TRUNCATE, ALTER statements\n- DO NOT include SQL comments (--) or /* */ inside the \`\`\`sql code blocks\n- Provide Brief Explanations of all tables with proper format OUTSIDE the code block\n- Use fenced code blocks: \`\`\`sql for all SQL code`;
 
     const formattedMessage = message.trim().endsWith(".")
       ? message.trim()
@@ -272,6 +276,7 @@ const ChatBox = () => {
           await updateHistorySchema(newSchemaSQL);
         }
       } else if (sqlCode && !isFinalized) {
+        // In unfinalized mode: REPLACE entire migration code (don't append)
         updateDatabaseCode(sqlCode);
       }
 
@@ -323,7 +328,8 @@ const ChatBox = () => {
     extractSQLCode,
     currentHistoryId,
     saveChatMessage,
-    setChatMessages
+    setChatMessages,
+    databaseCode
   ]);
 
   const handleKeyDown = (e) => {
@@ -503,15 +509,19 @@ const ChatBox = () => {
       ? `${firstLine}\n${lines.slice(1).join('\n')}`
       : text;
   
+    // First, convert bullet points (before processing asterisks for italics)
+    formatted = formatted
+      .replace(/^\s*[-*]\s+/gm, '• ')
+      .replace(/\n\s*[*]\s+/g, '\n• ')
+      .replace(/\n\s*\d+\.\s+/g, '\n• ');
+    
+    // Then convert markdown formatting
     formatted = formatted
       .replace(/\*\*\*([^*]+)\*\*\*/g, '<em>$1</em>')
       .replace(/\*\*([^*]+)\*\*/g, '$1')
       .replace(/\*([^*]+)\*/g, '<em>$1</em>')
       .replace(/__([^_]+)__/g, '$1')
       .replace(/`([^`]+)`/g, '<code>$1</code>')
-      .replace(/^\s*[-*]\s+/gm, '• ')
-      .replace(/\n\s*[*]\s+/g, '\n• ')
-      .replace(/\n\s*\d+\.\s+/g, '\n• ')
       .replace(/^#+\s*(.+)$/gm, (m, p1) => `${p1}`);
   
     const processedLines = formatted.split('\n');
