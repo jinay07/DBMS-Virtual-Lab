@@ -1,10 +1,11 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useDatabaseContext } from '../context/DatabaseContext';
 import Editor from '@monaco-editor/react';
 import '../styles/QuerySection.css';
 
 export default function QuerySection() {
-  const { generatedQueries, databaseCode, isFinalized, finalizeDatabaseSchema, unfinalizeDatabase } = useDatabaseContext();
+  const { generatedQueries, databaseCode, isFinalized, finalizeDatabaseSchema } = useDatabaseContext();
+  const [isFinalizing, setIsFinalizing] = useState(false);
 
   const value = isFinalized && generatedQueries
     ? `-- Generated SQL Queries\n-- Ask questions about your database to generate queries\n\n${generatedQueries.trim()}`
@@ -23,13 +24,15 @@ export default function QuerySection() {
     });
   }
 
-  const handleButtonClick = () => {
-    if (isFinalized) {
-      // Allow editing the database
-      unfinalizeDatabase();
-    } else if (databaseCode) {
-      // Finalize the database
-      finalizeDatabaseSchema();
+  const handleButtonClick = async () => {
+    if (databaseCode && !isFinalized) {
+      setIsFinalizing(true);
+      try {
+        await finalizeDatabaseSchema();
+      } finally {
+        // Small delay to show the loading state
+        setTimeout(() => setIsFinalizing(false), 300);
+      }
     }
   };
 
@@ -47,13 +50,22 @@ export default function QuerySection() {
             </div>
           )}
         </div>
-        <button
-          className={`finalize-btn ${isFinalized ? 'finalized editable' : ''}`}
-          onClick={handleButtonClick}
-          disabled={!databaseCode && !isFinalized}
-        >
-          {isFinalized ? 'Edit Schema' : 'Finalize DB'}
-        </button>
+        {!isFinalized && (
+          <button
+            className="finalize-btn"
+            onClick={handleButtonClick}
+            disabled={!databaseCode || isFinalizing}
+          >
+            {isFinalizing ? (
+              <>
+                <span className="loading-spinner"></span>
+                Finalizing...
+              </>
+            ) : (
+              'Finalize DB'
+            )}
+          </button>
+        )}
       </div>
 
       <div className="editor-wrapper">

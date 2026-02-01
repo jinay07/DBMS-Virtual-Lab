@@ -39,8 +39,3 @@ Edit `server/.env`:
 
 ## Security Features
 
-✅ Helmet.js security headers
-✅ CORS protection
-✅ Rate limiting
-✅ Request size limits (10mb)
-✅ API key passed in request body, not URL
