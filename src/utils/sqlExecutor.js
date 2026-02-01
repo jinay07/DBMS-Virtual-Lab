@@ -2,7 +2,7 @@ class SQLExecutor {
   constructor() {
     this.tables = {};
     this.relationships = [];
-    this.indexes = {}; // NEW: Track all indexes/constraints by table
+    this.indexes = {};
     this.errors = [];
     this.currentDatabase = null;
   }

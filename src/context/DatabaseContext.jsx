@@ -238,7 +238,32 @@ export const DatabaseProvider = ({ children }) => {
 
   // Delete a history item
   const deleteHistoryItem = useCallback(async (historyId) => {
-    // Remove from local state
+    // Delete from Firestore FIRST if user is authenticated
+    if (user) {
+      try {
+        const historyDocRef = doc(db, 'users', user.uid, 'history', String(historyId));
+
+        // First, delete all messages in the subcollection to avoid orphaned documents
+        const messagesRef = collection(db, 'users', user.uid, 'history', String(historyId), 'messages');
+        const messagesSnapshot = await getDocs(messagesRef);
+
+        // Delete each message document
+        if (messagesSnapshot.docs.length > 0) {
+          const deletePromises = messagesSnapshot.docs.map(messageDoc =>
+            deleteDoc(messageDoc.ref)
+          );
+          await Promise.all(deletePromises);
+        }
+
+        // Then delete the history document itself
+        await deleteDoc(historyDocRef);
+      } catch (error) {
+        // Re-throw the error so the caller knows deletion failed
+        throw new Error(`Failed to delete chat: ${error.message}`);
+      }
+    }
+
+    // Only update local state after successful Firestore deletion (or if no user)
     setHistory(prev => prev.filter(item => item.id !== historyId));
 
     // If this is the currently active history, start a new chat
@@ -250,29 +275,6 @@ export const DatabaseProvider = ({ children }) => {
       setGeneratedQueries('');
       setCurrentHistoryId(null);
       setChatMessages([]);
-      setActiveTab('diagram');
-    }
-
-    // Delete from Firestore if user is authenticated
-    if (user) {
-      try {
-        const historyDocRef = doc(db, 'users', user.uid, 'history', String(historyId));
-
-        // First, delete all messages in the subcollection to avoid orphaned documents
-        const messagesRef = collection(db, 'users', user.uid, 'history', String(historyId), 'messages');
-        const messagesSnapshot = await getDocs(messagesRef);
-
-        // Delete each message document
-        const deletePromises = messagesSnapshot.docs.map(messageDoc =>
-          deleteDoc(messageDoc.ref)
-        );
-        await Promise.all(deletePromises);
-
-        // Then delete the history document itself
-        await deleteDoc(historyDocRef);
-      } catch (error) {
-        console.warn('History delete failed:', error.message);
-      }
     }
   }, [user, currentHistoryId]);
 
@@ -363,7 +365,7 @@ export const DatabaseProvider = ({ children }) => {
       setCurrentHistoryId(newHistoryId);
       setFinalizedSchema(databaseCode);
       setIsFinalized(true);
-      setActiveTab('query');
+      setActiveTab('diagram');
     }
   }, [databaseCode, isFinalized, extractDatabaseName, user, chatMessages]);
 
