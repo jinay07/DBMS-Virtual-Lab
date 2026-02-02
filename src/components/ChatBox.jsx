@@ -493,8 +493,7 @@ const ChatBox = () => {
     // This is the original AI response with code blocks, parse and render them
     return formatMessageWithCodeBlocks(text);
   };
-
-  const formatExplanationOnly = (text) => {
+  const formatExplanationOnly = (text, isBeforeCodeBlock = false) => {
     if (!text?.trim()) return null;
   
     const lines = text.split('\n');
@@ -563,7 +562,11 @@ const ChatBox = () => {
               : <div key={`text-${idx}`}>{trimmed}</div>
           );
         } else if (idx > 0 && processedLines[idx - 1]?.trim() && rendered.length > 0) {
-          rendered.push(<br key={`br-${idx}`} />);
+          // Only add <br> if this text block is NOT immediately before a code block
+          const isLastLine = idx === processedLines.length - 1;
+          if (!isBeforeCodeBlock || !isLastLine) {
+            rendered.push(<br key={`br-${idx}`} />);
+          }
         }
       }
     });
@@ -615,7 +618,11 @@ const ChatBox = () => {
           </CodeBlock>
         );
       } else {
-        const textBlocks = formatExplanationOnly(block.content);
+        // Check if the next block is a code block
+        const nextBlock = blocks[blockIdx + 1];
+        const isBeforeCodeBlock = nextBlock?.type === 'code';
+        
+        const textBlocks = formatExplanationOnly(block.content, isBeforeCodeBlock);
         if (textBlocks) {
           if (Array.isArray(textBlocks)) {
             rendered.push(...textBlocks.map((el, idx) => 

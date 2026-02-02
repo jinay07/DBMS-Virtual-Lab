@@ -4,7 +4,7 @@ import '../styles/CodeBlock.css';
 import { useTheme } from '../context/ThemeContext';
 
 const CodeBlock = ({ language, children }) => {
-  const [isCollapsed, setIsCollapsed] = useState(false);
+  const [isCollapsed, setIsCollapsed] = useState(true);
   const [copied, setCopied] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const { isDarkMode } = useTheme();
