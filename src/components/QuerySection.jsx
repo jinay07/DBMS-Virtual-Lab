@@ -2,9 +2,11 @@ import React from 'react';
 import { useDatabaseContext } from '../context/DatabaseContext';
 import Editor from '@monaco-editor/react';
 import '../styles/QuerySection.css';
+import { useTheme } from '../context/ThemeContext';
 
 export default function QuerySection() {
   const { generatedQueries, databaseCode, isFinalized, finalizeDatabaseSchema, unfinalizeDatabase } = useDatabaseContext();
+  const { isDarkMode } = useTheme();
 
   const value = isFinalized && generatedQueries
     ? `-- Generated SQL Queries\n-- Ask questions about your database to generate queries\n\n${generatedQueries.trim()}`
@@ -13,12 +15,18 @@ export default function QuerySection() {
       : '-- Database not finalized yet\n-- Click "Finalize DB" to lock the schema and enable query generation';
 
   function handleEditorWillMount(monaco) {
-    monaco.editor.defineTheme("finalized-theme", {
-      base: "vs",
+    monaco.editor.defineTheme(isDarkMode ? "cursor-dark-query" : "cursor-light-query", {
+      base: isDarkMode ? "vs-dark" : "vs",
       inherit: true,
       rules: [],
       colors: {
-        "editor.background": "#f8f8f8", // Light blue background to indicate finalized state
+        "editor.background": isDarkMode ? "#262626" : "#f8f8f8",
+        "editor.foreground": isDarkMode ? "#e5e5e5" : "#0a0a0a",
+        "editorCursor.foreground": isDarkMode ? "#f5f5f5" : "#000000",
+        "editor.lineHighlightBackground": isDarkMode ? "#303030" : "#f0f0f0",
+        "editorLineNumber.foreground": isDarkMode ? "#737373" : "#999999",
+        "editor.selectionBackground": isDarkMode ? "#404040" : "#e0e0e0",
+        "editor.inactiveSelectionBackground": isDarkMode ? "#303030" : "#f5f5f5",
       },
     });
   }
@@ -61,7 +69,7 @@ export default function QuerySection() {
           height="calc(100% - 15px)"
           defaultLanguage="sql"
           value={value}
-          theme="finalized-theme"
+          theme={isDarkMode ? "cursor-dark-query" : "cursor-light-query"}
           beforeMount={handleEditorWillMount}
           onMount={(editor) => {
             setTimeout(() => {
@@ -81,6 +89,10 @@ export default function QuerySection() {
             cursorBlinking: 'solid',
             cursorStyle: 'line',
             cursorWidth: 2,
+            fontFamily: "'Fira Code', 'Monaco', 'Menlo', 'Courier New', monospace",
+            lineNumbers: 'on',
+            renderLineHighlight: 'line',
+            scrollBeyondLastLine: true,
           }}
         />
       </div>

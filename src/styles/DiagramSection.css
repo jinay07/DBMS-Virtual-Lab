@@ -1,5 +1,6 @@
 /* DiagramSection.css
    Complete stylesheet for DiagramSection component
+   with Dark Mode Support
 */
 
 .diagram-world {
@@ -259,13 +260,23 @@
 }
 
 .table-icon {
-  font-size: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   opacity: 1;
   line-height: 1;
+  flex-shrink: 0;
 }
 
-.table-card[data-scale] .table-icon {
-  font-size: calc(14px * var(--table-scale, 1));
+.table-icon svg {
+  width: 16px;
+  height: 16px;
+  stroke: #ffffff;
+}
+
+.table-card[data-scale] .table-icon svg {
+  width: calc(16px * var(--table-scale, 1));
+  height: calc(16px * var(--table-scale, 1));
 }
 
 .table-name {
@@ -296,20 +307,20 @@
   cursor: pointer;
 }
 
-/* scaled row sizes */
-.table-card[data-scale] .table-row {
-  padding: calc(10px * var(--table-scale, 1)) calc(12px * var(--table-scale, 1));
-  font-size: calc(12px * var(--table-scale, 1));
-  min-height: calc(38px * var(--table-scale, 1));
-  gap: calc(10px * var(--table-scale, 1));
-}
-
 .table-row:last-child {
   border-bottom: none;
 }
 
 .table-row:hover {
   background: #e1e1e1;
+}
+
+/* scaled row sizes */
+.table-card[data-scale] .table-row {
+  padding: calc(10px * var(--table-scale, 1)) calc(12px * var(--table-scale, 1));
+  font-size: calc(12px * var(--table-scale, 1));
+  min-height: calc(38px * var(--table-scale, 1));
+  gap: calc(10px * var(--table-scale, 1));
 }
 
 .column-constraints {
@@ -365,7 +376,7 @@
 }
 
 /* constraint col & name min widths - balanced layout */
-.table-row>.column-constraints {
+.table-row > .column-constraints {
   min-width: auto;
   overflow: visible;
 }
@@ -574,4 +585,123 @@
   to {
     stroke-dashoffset: -60;
   }
+}
+
+/* ============================================
+   DARK MODE STYLES - VARIED SHADES
+   ============================================ */
+[data-theme="dark"] .diagram-section {
+  background-color: #1a1a1a;
+  --grid-dot-opacity: 0.2;
+  --dot-color: 255, 255, 255;
+}
+
+[data-theme="dark"] .relationship-line {
+  stroke: #525252;
+}
+
+[data-theme="dark"] .welcome-box-inner {
+  background: rgba(38, 38, 38, 0.8);
+  border-color: rgba(255, 255, 255, 0.1);
+}
+
+[data-theme="dark"] .welcome-text {
+  background: linear-gradient(to bottom,
+      rgba(38, 38, 38, 0.9) 0%,
+      #d4d4d4 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+}
+
+[data-theme="dark"] .welcome-overlay-svg path {
+  stroke: #404040;
+}
+
+[data-theme="dark"] .table-card {
+  background: #262626;
+  border-color: #404040;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
+}
+
+[data-theme="dark"] .table-header {
+  background: #303030;
+}
+
+[data-theme="dark"] .table-icon svg {
+  stroke: #ffffff;
+}
+
+[data-theme="dark"] .table-row {
+  border-bottom-color: #404040;
+  background-color: #262626;
+}
+
+[data-theme="dark"] .table-row:hover {
+  background: #303030;
+}
+
+[data-theme="dark"] .column-constraints {
+  color: #9ca3af;
+}
+
+[data-theme="dark"] .column-name {
+  color: #f5f5f5;
+  opacity: 1;
+  font-weight: 500;
+}
+
+[data-theme="dark"] .column-type {
+  color: #a3a3a3;
+  opacity: 1;
+  font-weight: 400;
+}
+
+[data-theme="dark"] .column-menu {
+  background: #262626;
+  border-color: #404040;
+}
+
+[data-theme="dark"] .menu-icon svg {
+  color: #e5e5e5;
+}
+
+[data-theme="dark"] .column-menu-item:hover {
+  background: #303030;
+}
+
+[data-theme="dark"] .column-menu-item.delete-option:hover {
+  background: rgba(220, 38, 38, 0.2);
+}
+
+[data-theme="dark"] .table-row.column-active {
+  background: #303030;
+}
+
+[data-theme="dark"] .diagram-finalize-btn {
+  background: #f5f5f5;
+  color: #171717;
+}
+
+[data-theme="dark"] .diagram-finalize-btn:hover {
+  background: #e5e5e5;
+}
+
+[data-theme="dark"] .finalize-hint {
+  color: #9ca3af;
+  background: rgba(0, 0, 0, 0.5);
+  border-color: #404040;
+}
+
+[data-theme="dark"] .diagram-footer {
+  background: #1a1a1a;
+  border-top-color: #303030;
+  color: #9ca3af;
+}
+
+[data-theme="dark"] .diagram-footer svg {
+  stroke: #9ca3af;
+}
+
+[data-theme="dark"] .legend-item {
+  color: #9ca3af;
 }

@@ -5,6 +5,8 @@
   overflow: hidden;
   background-color: #f6f8fa;
   font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace;
+  display: flex;
+  flex-direction: column;
 }
 
 /* Header */
@@ -12,33 +14,63 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 8px 14px;
+  padding: 8px 12px;
   background-color: #eef1f4;
   border-bottom: 1px solid #d0d7de;
   font-size: 12px;
-  color: #3c4043;
+  flex-shrink: 0;
+}
+
+.header-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.collapse-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  background: transparent;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+  color: #666;
+  transition: all 0.2s ease;
+}
+
+.collapse-btn:hover {
+  background: rgba(0, 0, 0, 0.08);
+  color: #333;
 }
 
 .code-language {
   font-weight: 600;
   text-transform: uppercase;
-  letter-spacing: 0.6px;
+  letter-spacing: 0.5px;
   color: #1f2328;
+}
+
+.line-count {
+  color: #888;
+  font-size: 11px;
 }
 
 /* Copy button */
 .copy-button {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
   padding: 4px 10px;
   background-color: #ffffff;
   border: 1px solid #c7ccd1;
-  border-radius: 6px;
+  border-radius: 5px;
   color: #3c4043;
   font-size: 12px;
   cursor: pointer;
-  transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+  transition: all 0.2s ease;
   font-family: inherit;
 }
 
@@ -48,80 +80,111 @@
   color: #202124;
 }
 
-.copy-button:active {
-  transform: scale(0.96);
-}
-
 .copy-button svg {
-  width: 14px;
-  height: 14px;
+  width: 12px;
+  height: 12px;
   stroke: currentColor;
 }
 
-/* Code content */
-.code-block-content {
-  margin: 0;
-  padding: 16px;
-  background-color: #f8fafc;
+/* Editor container */
+.code-block-editor {
   overflow-x: auto;
-  font-size: 13px;
-  line-height: 1.55;
-  color: #24292f;
-  white-space: pre;
-  word-wrap: normal;
+  overflow-y: hidden;
+  transition: height 0.3s ease;
 }
 
-/* Code tag reset */
-.code-block-content code {
-  background: none;
-  padding: 0;
-  border: none;
-  font-family: inherit;
-  font-size: inherit;
-  color: inherit;
-  white-space: pre;
-  word-wrap: normal;
+.code-block-container.collapsed {
+  border-radius: 8px;
 }
 
-/* SQL base color */
-.language-sql {
-  color: #24292f;
+.code-block-container.collapsed .code-block-header {
+  border-bottom-color: transparent;
 }
 
-/* Optional subtle emphasis */
-.language-sql .keyword {
-  color: #0550ae;
-  font-weight: 500;
+.code-block-editor.collapsed {
+  height: 0 !important;
+  opacity: 0;
+  transition: height 0.3s ease, opacity 0.2s ease;
 }
 
-.language-sql .string {
-  color: #0a7a28;
+.code-block-editor .monaco-editor {
+  padding: 12px 16px 12px 20px;
 }
 
-.language-sql .number {
-  color: #953800;
+.code-block-editor .monaco-scrollable-element {
+  overflow-x: auto !important;
+  overflow-y: hidden !important;
 }
 
-.language-sql .comment {
-  color: #6e7781;
-  font-style: italic;
+.code-block-editor .monaco-scrollable-element > .scrollbar {
+  height: 8px !important;
 }
 
-/* Scrollbar */
-.code-block-content::-webkit-scrollbar {
-  height: 6px;
-  background: transparent;
+/* ============================================
+   DARK MODE STYLES - VARIED SHADES
+   ============================================ */
+[data-theme="dark"] .code-block-container {
+  border-color: #404040;
+  background-color: #262626;
 }
 
-.code-block-content::-webkit-scrollbar-track {
-  background: #eaeef2;
+[data-theme="dark"] .code-block-header {
+  background-color: #303030;
+  border-bottom-color: #404040;
 }
 
-.code-block-content::-webkit-scrollbar-thumb {
-  background: #c1c7cd;
-  border-radius: 4px;
+[data-theme="dark"] .code-block-container.collapsed {
+  border-radius: 8px;
 }
 
-.code-block-content::-webkit-scrollbar-thumb:hover {
-  background: #9da3aa;
+[data-theme="dark"] .code-block-container.collapsed .code-block-header {
+  border-bottom-color: transparent;
+}
+
+[data-theme="dark"] .collapse-btn {
+  color: #9ca3af;
+}
+
+[data-theme="dark"] .collapse-btn:hover {
+  background: rgba(255, 255, 255, 0.1);
+  color: #f5f5f5;
+}
+
+[data-theme="dark"] .code-language {
+  color: #e5e5e5;
+}
+
+[data-theme="dark"] .line-count {
+  color: #737373;
+}
+
+[data-theme="dark"] .copy-button {
+  background-color: #303030;
+  border-color: #525252;
+  color: #d4d4d4;
+}
+
+[data-theme="dark"] .copy-button:hover {
+  background-color: #404040;
+  border-color: #525252;
+  color: #ffffff;
+}
+
+[data-theme="dark"] .code-block-editor.collapsed {
+  height: 0 !important;
+  opacity: 0;
+  transition: height 0.3s ease, opacity 0.2s ease;
+}
+
+[data-theme="dark"] .code-block-editor .monaco-editor {
+  padding: 12px 16px 12px 20px;
+}
+
+[data-theme="dark"] .code-block-editor .monaco-scrollable-element {
+  overflow-x: auto !important;
+  overflow-y: hidden !important;
+}
+
+[data-theme="dark"] .code-block-editor .monaco-scrollable-element > .scrollbar {
+  height: 8px !important;
 }
