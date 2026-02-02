@@ -54,3 +54,19 @@ h2 {
     /* Don't move panel offscreen - sidebar overlays instead */
   }
 }
+
+/* ============================================
+   DARK MODE STYLES - VARIED SHADES
+   ============================================ */
+[data-theme="dark"] .left-panel {
+  background-color: #1a1a1a;
+  border-right-color: #303030;
+}
+
+[data-theme="dark"] h2 {
+  color: #e5e5e5;
+}
+
+[data-theme="dark"] .description {
+  color: #9ca3af;
+}
