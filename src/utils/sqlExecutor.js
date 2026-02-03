@@ -191,7 +191,7 @@ class SQLExecutor {
     }
 
     const lines = this.splitByComma(body);
-    
+
     const tableLevelPK = new Set();
     const tableLevelUnique = new Set();
     const tableLevelFKs = [];
@@ -210,19 +210,19 @@ class SQLExecutor {
         if (constraintMatch) {
           const constraintName = constraintMatch[1];
           const cols = constraintMatch[2].split(',').map(col => col.trim().replace(/[`"]/g, ''));
-          
+
           // Track this constraint
           this.indexes[tableName].push({
             name: constraintName,
             type: 'UNIQUE',
             columns: cols
           });
-          
+
           cols.forEach(col => tableLevelUnique.add(col));
         }
       } else if (trimmed.match(/^(?:UNIQUE\s+(?:KEY\s+)?|UNIQUE\s*\()/i)) {
         const uniqueMatch = trimmed.match(/UNIQUE\s+(?:KEY\s+)?`?(\w+)`?\s*\(([^)]+)\)/i) ||
-                           trimmed.match(/UNIQUE\s*\(([^)]+)\)/i);
+          trimmed.match(/UNIQUE\s*\(([^)]+)\)/i);
         if (uniqueMatch) {
           let indexName, cols;
           if (uniqueMatch[2]) {
@@ -234,9 +234,9 @@ class SQLExecutor {
             cols = uniqueMatch[1];
             indexName = null;
           }
-          
+
           const columnsList = cols.split(',').map(c => c.trim().replace(/[`"]/g, ''));
-          
+
           // Track this index
           if (indexName) {
             this.indexes[tableName].push({
@@ -245,7 +245,7 @@ class SQLExecutor {
               columns: columnsList
             });
           }
-          
+
           columnsList.forEach(col => tableLevelUnique.add(col));
         }
       } else if (trimmed.match(/^CONSTRAINT\s+`?\w+`?\s+FOREIGN\s+KEY/i)) {
@@ -255,7 +255,7 @@ class SQLExecutor {
           const fromCol = fkMatch[2];
           const toTable = fkMatch[3];
           const toCol = fkMatch[4];
-          
+
           // Track this FK constraint
           this.indexes[tableName].push({
             name: constraintName,
@@ -263,7 +263,7 @@ class SQLExecutor {
             columns: [fromCol],
             references: { table: toTable, column: toCol }
           });
-          
+
           this.relationships.push({
             from: `${tableName}.${fromCol}`,
             to: `${toTable}.${toCol}`,
@@ -314,12 +314,12 @@ class SQLExecutor {
     // Preserve original case for data types and handle modifiers
     const originalType = type.replace(/\s+/g, ' ').trim();
     let preservedType = originalType;
-    
+
     // Handle type modifiers like UNSIGNED, ZEROFILL, etc.
     const typeParts = originalType.split(/\s+/);
     const baseType = typeParts[0];
     const modifiers = typeParts.slice(1).join(' ');
-    
+
     if (baseType.toUpperCase() === 'ENUM' || baseType.toUpperCase() === 'SET') {
       // Preserve ENUM/SET case and spacing exactly as provided
       preservedType = originalType;
@@ -343,16 +343,16 @@ class SQLExecutor {
 
     if (/\bPRIMARY\s+KEY\b/i.test(rest)) column.pk = true;
     if (/\bNOT\s+NULL\b/i.test(upperRest)) column.nullable = false;
-    
+
     // Check for inline UNIQUE constraint
     if (/\bUNIQUE\b/i.test(rest) && !/\bUNIQUE\s+KEY\b/i.test(rest)) {
       column.unique = true;
-      
+
       // Track inline unique constraint - use column name as index name (standard MySQL behavior)
       if (!this.indexes[tableName]) {
         this.indexes[tableName] = [];
       }
-      
+
       // Use the column name itself as the index name (matches MySQL behavior for inline UNIQUE)
       this.indexes[tableName].push({
         name: name,
@@ -360,7 +360,7 @@ class SQLExecutor {
         columns: [name]
       });
     }
-    
+
     if (/\bIDENTITY\b/i.test(upperRest) || /\bAUTO_INCREMENT\b/i.test(upperRest)) column.identity = true;
 
     const defaultMatch = rest.match(/DEFAULT\s+(?:'([^']*)'|"([^"]*)"|([^,\s]+))/i);
@@ -410,6 +410,8 @@ class SQLExecutor {
       this.executeAddUniqueConstraint(table, alterBody, tableName);
     } else if (/ADD\s+(?:CONSTRAINT\s+`?\w+`?\s+)?FOREIGN\s+KEY/i.test(alterBody)) {
       this.executeAddForeignKey(table, alterBody, tableName);
+    } else if (/ADD\s+(?:INDEX|KEY)/i.test(alterBody)) {
+      this.executeAddIndexFromAlter(table, alterBody, tableName);
     } else if (/ADD\s+(?:COLUMN\s+)?`?(\w+)`?\s+[\w]/i.test(alterBody)) {
       this.executeAddColumn(table, alterBody, tableName);
     } else if (/DROP\s+FOREIGN\s+KEY/i.test(alterBody)) {
@@ -429,6 +431,57 @@ class SQLExecutor {
     } else {
       throw new Error(`Unsupported ALTER TABLE operation: ${alterBody.substring(0, 50)}...`);
     }
+  }
+
+  executeAddIndexFromAlter(table, body, tableName) {
+    const match = body.match(/ADD\s+(?:INDEX|KEY)\s+`?(\w+)?`?\s*\(([^)]+)\)/i);
+    if (!match) {
+      // Try unnamed index pattern
+      const matchUnnamed = body.match(/ADD\s+(?:INDEX|KEY)\s*\(([^)]+)\)/i);
+      if (!matchUnnamed) {
+        throw new Error('Invalid ADD INDEX syntax');
+      }
+
+      const columnsStr = matchUnnamed[1];
+      const columns = columnsStr.split(',').map(c => {
+        // Handle optional length syntax like address(255)
+        return c.trim().split('(')[0].replace(/[`"]/g, '');
+      });
+      const indexName = `idx_${tableName}_${columns.join('_')}`;
+
+      this.addIndexToTable(tableName, indexName, 'INDEX', columns);
+      console.log(`[SQL Executor] Added INDEX '${indexName}' to ${tableName}`);
+      return;
+    }
+
+    const indexName = match[1] || `idx_${tableName}_${Date.now()}`;
+    const columnsStr = match[2];
+    const columns = columnsStr.split(',').map(c => {
+      // Handle optional length syntax like address(255)
+      return c.trim().split('(')[0].replace(/[`"]/g, '');
+    });
+
+    this.addIndexToTable(tableName, indexName, 'INDEX', columns);
+    console.log(`[SQL Executor] Added INDEX '${indexName}' to ${tableName}`);
+  }
+
+  addIndexToTable(tableName, indexName, type, columns) {
+    // Check if this index already exists
+    if (!this.indexes[tableName]) {
+      this.indexes[tableName] = [];
+    }
+
+    const existingIndex = this.indexes[tableName].find(idx => idx.name === indexName);
+    if (existingIndex) {
+      console.warn(`[SQL Executor] Index '${indexName}' already exists on ${tableName}, skipping duplicate`);
+      return;
+    }
+
+    this.indexes[tableName].push({
+      name: indexName,
+      type: type,
+      columns: columns
+    });
   }
 
   executeAddColumn(table, body, tableName) {
@@ -461,15 +514,15 @@ class SQLExecutor {
     this.relationships = this.relationships.filter(rel =>
       rel.from !== `${table.name}.${columnName}`
     );
-    
+
     // Remove indexes involving this column
     const tableName = table.name;
     if (this.indexes[tableName]) {
-      this.indexes[tableName] = this.indexes[tableName].filter(idx => 
+      this.indexes[tableName] = this.indexes[tableName].filter(idx =>
         !idx.columns.includes(columnName)
       );
     }
-    
+
     console.log(`[SQL Executor] Dropped column ${table.name}.${columnName}`);
   }
 
@@ -492,8 +545,11 @@ class SQLExecutor {
         if (rel.from === `${table.name}.${oldName}`) {
           rel.from = `${table.name}.${newName}`;
         }
+        if (rel.to === `${table.name}.${oldName}`) {
+          rel.to = `${table.name}.${newName}`;
+        }
       });
-      
+
       // Update indexes
       const tableName = table.name;
       if (this.indexes[tableName]) {
@@ -527,7 +583,7 @@ class SQLExecutor {
         column.type = newDef.type;
         column.defaultValue = newDef.defaultValue;
         column.identity = newDef.identity;
-        
+
         // Update constraints only if explicitly mentioned in the ALTER statement
         if (constraints) {
           if (constraints.toUpperCase().includes('UNIQUE')) column.unique = newDef.unique;
@@ -585,10 +641,10 @@ class SQLExecutor {
     const toCol = match[4];
 
     // Check if this constraint already exists
-    const existingFK = this.indexes[tableName].find(idx => 
+    const existingFK = this.indexes[tableName].find(idx =>
       idx.name === constraintName && idx.type === 'FOREIGN_KEY'
     );
-    
+
     if (existingFK) {
       console.warn(`[SQL Executor] FOREIGN KEY constraint '${constraintName}' already exists on ${tableName}, skipping duplicate`);
       return;
@@ -607,7 +663,7 @@ class SQLExecutor {
       to: `${toTable}.${toCol}`,
       constraintName: constraintName
     });
-    
+
     if (constraintName) {
       console.log(`[SQL Executor] Added FOREIGN KEY constraint '${constraintName}' from ${tableName}.${fromCol} to ${toTable}.${toCol}`);
     } else {
@@ -622,23 +678,23 @@ class SQLExecutor {
     }
 
     const constraintName = match[1];
-    
+
     // Remove from indexes
     if (this.indexes[tableName]) {
-      const fkIndex = this.indexes[tableName].findIndex(idx => 
+      const fkIndex = this.indexes[tableName].findIndex(idx =>
         idx.name === constraintName && idx.type === 'FOREIGN_KEY'
       );
-      
+
       if (fkIndex !== -1) {
         this.indexes[tableName].splice(fkIndex, 1);
       }
     }
-    
+
     // Remove from relationships
-    this.relationships = this.relationships.filter(rel => 
+    this.relationships = this.relationships.filter(rel =>
       rel.constraintName !== constraintName
     );
-    
+
     console.log(`[SQL Executor] Dropped FOREIGN KEY constraint '${constraintName}' from ${tableName}`);
   }
 
@@ -649,14 +705,14 @@ class SQLExecutor {
     }
 
     const indexName = match[1];
-    
+
     // Find and remove the index
     if (this.indexes[tableName]) {
       const indexIndex = this.indexes[tableName].findIndex(idx => idx.name === indexName);
-      
+
       if (indexIndex !== -1) {
         const index = this.indexes[tableName][indexIndex];
-        
+
         // If it's a UNIQUE index, remove unique constraint from affected columns
         if (index.type === 'UNIQUE') {
           index.columns.forEach(colName => {
@@ -667,7 +723,7 @@ class SQLExecutor {
             }
           });
         }
-        
+
         // Remove the index
         this.indexes[tableName].splice(indexIndex, 1);
         console.log(`[SQL Executor] Dropped INDEX '${indexName}' from ${tableName}`);
@@ -690,10 +746,10 @@ class SQLExecutor {
     const columns = columnsStr.split(',').map(c => c.trim().replace(/[`"]/g, ''));
 
     // Check if this constraint already exists
-    const existingUnique = this.indexes[tableName].find(idx => 
+    const existingUnique = this.indexes[tableName].find(idx =>
       idx.name === constraintName && idx.type === 'UNIQUE'
     );
-    
+
     if (existingUnique) {
       console.warn(`[SQL Executor] UNIQUE constraint '${constraintName}' already exists on ${tableName}, skipping duplicate`);
       return;
@@ -747,8 +803,11 @@ class SQLExecutor {
         if (rel.from === `${table.name}.${oldName}`) {
           rel.from = `${table.name}.${newName}`;
         }
+        if (rel.to === `${table.name}.${oldName}`) {
+          rel.to = `${table.name}.${newName}`;
+        }
       });
-      
+
       // Update indexes
       const tableName = table.name;
       if (this.indexes[tableName]) {
@@ -763,7 +822,7 @@ class SQLExecutor {
       console.warn(`[SQL Executor] Column '${oldName}' not found in table '${table.name}'`);
     }
   }
-    
+
   executeCreateIndex(stmt) {
     const match = stmt.match(/CREATE\s+(UNIQUE\s+)?INDEX\s+`?(\w+)`?\s+ON\s+`?(\w+)`?\s*\(([^)]+)\)/i);
     if (!match) {
@@ -786,7 +845,7 @@ class SQLExecutor {
     if (!this.indexes[tableName]) {
       this.indexes[tableName] = [];
     }
-    
+
     this.indexes[tableName].push({
       name: indexName,
       type: isUnique ? 'UNIQUE' : 'INDEX',
@@ -801,7 +860,7 @@ class SQLExecutor {
         }
       }
     });
-    
+
     console.log(`[SQL Executor] Created ${isUnique ? 'UNIQUE ' : ''}INDEX '${indexName}' on ${tableName}(${columns.join(', ')})`);
   }
 
@@ -810,14 +869,14 @@ class SQLExecutor {
     if (!match) {
       throw new Error('Invalid DROP INDEX syntax');
     }
-    
+
     const indexName = match[1];
     const tableName = match[2];
-    
+
     if (!this.tables[tableName]) {
       throw new Error(`Table '${tableName}' does not exist`);
     }
-    
+
     this.executeDropIndexFromAlter(this.tables[tableName], `DROP INDEX ${indexName}`, tableName);
   }
 
@@ -847,10 +906,10 @@ class SQLExecutor {
     }
 
     // Remove relationships
-    this.relationships = this.relationships.filter(rel => 
+    this.relationships = this.relationships.filter(rel =>
       !rel.from.startsWith(`${tableName}.`) && !rel.to.startsWith(`${tableName}.`)
     );
-    
+
     console.log(`[SQL Executor] Dropped table ${tableName}`);
   }
 
