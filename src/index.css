@@ -267,3 +267,23 @@ nav {
 [data-theme="dark"] .global-notification.error {
   border-left-color: #e74c3c;
 }
+
+/* Force Light Mode for specific Navbars (Home & About) */
+[data-theme="dark"] header.always-light {
+  background: rgba(255, 255, 255, 0.95);
+  box-shadow: 0 4px 20px rgba(165, 12, 34, 0.08);
+}
+
+[data-theme="dark"] header.always-light .nav-links a {
+  color: #2c3e50;
+}
+
+[data-theme="dark"] header.always-light .nav-links a:hover {
+  color: #A50C22;
+}
+
+[data-theme="dark"] header.always-light .btn-login {
+  background: linear-gradient(135deg, #A50C22, #8A0A1C);
+  color: #ffffff !important;
+  box-shadow: 0 4px 12px rgba(165, 12, 34, 0.2);
+}
