@@ -49,14 +49,19 @@ export default function DiagramSection() {
   const panDrag = useRef(null);
 
   // Track if user has manually moved/zoomed to prevent auto-reset
+  // Track if user has manually moved/zoomed to prevent auto-reset
   const hasInteractedRef = useRef(false);
   // Track last size to detect resizes vs schema updates
   const lastSizeRef = useRef({ width: 0, height: 0 });
+  // Track previous table names to detect structural changes
+  const prevTableNamesRef = useRef([]);
 
   const [size, setSize] = useState({ width: 1200, height: 800 });
 
   const [columnMenu, setColumnMenu] = useState(null);
   const columnMenuRef = useRef(null);
+
+  const [isFinalizing, setIsFinalizing] = useState(false);
 
   useEffect(() => {
     const update = () => {
@@ -171,6 +176,17 @@ export default function DiagramSection() {
     // Track how many tables matched existing positions
     let matchedCount = 0;
 
+    // Check for structural changes (tables added/removed)
+    const currentTableNames = tables.map(t => t.name).sort();
+    const prevTableNames = prevTableNamesRef.current;
+
+    // Simple array comparison
+    const isStructuralChange = currentTableNames.length !== prevTableNames.length ||
+      !currentTableNames.every((name, i) => name === prevTableNames[i]);
+
+    // Update ref
+    prevTableNamesRef.current = currentTableNames;
+
     Object.keys(columns)
       .map(Number)
       .sort((a, b) => a - b)
@@ -184,8 +200,13 @@ export default function DiagramSection() {
         col.forEach(t => {
           const height = HEADER + (t.columns?.length || 0) * ROW + 12;
 
-          // Preserve existing position if available, otherwise use calculated auto-layout
-          const existingPos = tablePositions[t.name];
+          // Preserve existing position ONLY if NO structural change
+          // If structural change occurs, we want "as if going from migration to diagram" (auto-layout)
+          let existingPos = null;
+          if (!isStructuralChange) {
+            existingPos = tablePositions[t.name];
+          }
+
           if (existingPos) {
             matchedCount++;
           }
@@ -209,9 +230,10 @@ export default function DiagramSection() {
     // Trigger reset if:
     // 1. It's the very first load (no positions)
     // 2. The container size specifically changed (e.g. tab switch/window resize)
-    // 3. We detected a "Complete Refresh" where NO tables matched previous state (e.g. loading different history)
+    // 3. We detected a "Complete Refresh" where NO tables matched previous state (context switch)
+    // 4. Structural change happened (tables added/removed) - User wants reset
     // AND
-    // 4. The user hasn't manually interacted yet (unless it's a complete refresh, which forces reset)
+    // 5. The user hasn't manually interacted yet (unless it's a forced reset scenario)
 
     const isFirstLoad = Object.keys(tablePositions).length === 0;
     const sizeChanged = lastSizeRef.current.width !== size.width || lastSizeRef.current.height !== size.height;
@@ -222,12 +244,12 @@ export default function DiagramSection() {
     // Update last size ref
     lastSizeRef.current = size;
 
-    // Reset interaction on complete refresh so we can auto-center
-    if (isCompleteRefresh) {
+    // Force reset interaction on structural change or complete refresh
+    if (isCompleteRefresh || isStructuralChange) {
       hasInteractedRef.current = false;
     }
 
-    if (!hasInteractedRef.current && (isFirstLoad || sizeChanged || isCompleteRefresh)) {
+    if (!hasInteractedRef.current && (isFirstLoad || sizeChanged || isCompleteRefresh || isStructuralChange)) {
       const margin = 8;
       const footerHeight = 45; //your diagram-footer height
       const vals = Object.values(next);
@@ -857,20 +879,29 @@ export default function DiagramSection() {
         <div className="diagram-finalize-section">
           <button
             className="diagram-finalize-btn"
-            onPointerDown={() => {
+            disabled={isFinalizing}
+            onPointerDown={async () => {
               try {
-                finalizeDatabaseSchema();
+                setIsFinalizing(true);
+                await finalizeDatabaseSchema();
               } catch (error) {
                 console.error('Error finalizing:', error);
+                setIsFinalizing(false);
               }
             }}
             title="Lock schema and enable query generation"
           >
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
-              <path d="M7 11V7a5 5 0 0 1 10 0v4" />
-            </svg>
-            Finalize Database
+            {isFinalizing ? (
+              <svg className="spinner-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M21 12a9 9 0 1 1-6.219-8.56" />
+              </svg>
+            ) : (
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+                <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+              </svg>
+            )}
+            {isFinalizing ? 'Finalizing...' : 'Finalize Database'}
           </button>
           <div className="finalize-hint">Lock schema to save & enable queries</div>
         </div>

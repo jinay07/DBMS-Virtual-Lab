@@ -376,7 +376,7 @@
 }
 
 /* constraint col & name min widths - balanced layout */
-.table-row > .column-constraints {
+.table-row>.column-constraints {
   min-width: auto;
   overflow: visible;
 }
@@ -704,4 +704,16 @@
 
 [data-theme="dark"] .legend-item {
   color: #9ca3af;
+}
+
+/* Spinner Animation */
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.spinner-icon {
+  animation: spin 1s linear infinite;
+  transform-origin: center;
 }

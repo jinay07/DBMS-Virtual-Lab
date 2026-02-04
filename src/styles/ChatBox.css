@@ -207,7 +207,7 @@
   text-align: left;
   border: none;
   padding: 0;
-  width: fit-content;
+  width: 100%;
   max-width: 100%;
   display: block;
   font-size: 15px;
