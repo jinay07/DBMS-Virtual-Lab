@@ -128,7 +128,6 @@ const Login = () => {
                 }
                 navigate('/');
             } catch (error) {
-                console.error("Auth error:", error);
                 let message = '';
 
                 // Specific error messages based on error codes
@@ -169,7 +168,6 @@ const Login = () => {
             showNotification('Google authentication successful!');
             navigate('/');
         } catch (error) {
-            console.error("Google Auth error:", error);
             setErrors(prev => ({ ...prev, auth: error.message }));
         } finally {
             setIsSubmitting(false);
@@ -210,7 +208,6 @@ const Login = () => {
             showNotification('Password reset email sent! Check your inbox.');
             setErrors(prev => ({ ...prev, auth: '' }));
         } catch (error) {
-            console.error("Reset password error:", error);
             let message = 'Failed to send reset email.';
             if (error.code === 'auth/user-not-found') message = 'No account found with this email.';
             setErrors(prev => ({ ...prev, auth: message }));
