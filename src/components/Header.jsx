@@ -25,7 +25,7 @@ const Header = () => {
       navigate('/');
       setShowLogoutModal(false);
     } catch (error) {
-      console.error("Logout error:", error);
+      // Silent error handling for logout
     }
   };
 

@@ -1,32 +1,42 @@
-// Utility to call Gemini API
+// Utility to call Gemini API through secure backend proxy
 // Usage: import { fetchGeminiResponse } from '../utils/geminiApi';
 
-export async function fetchGeminiResponse(prompt,apiKey) {
-  console.log('Gemini API Key:', apiKey); // Debug: check if key is loaded
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`;
-  const body = {
-    contents: [{ parts: [{ text: prompt }] }]
-  };
+// Backend proxy URL - prevents API key exposure in browser DevTools
+const API_BASE_URL = process.env.REACT_APP_API_URL || 'http://localhost:5000';
+
+export async function fetchGeminiResponse(prompt, apiKey) {
+  if (!apiKey) {
+    return 'Error: Please set your Gemini API key first';
+  }
+
   try {
-    const response = await fetch(url, {
+    const response = await fetch(`${API_BASE_URL}/api/gemini`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
       },
-      body: JSON.stringify(body),
+      body: JSON.stringify({ 
+        prompt,
+        apiKey // Sent securely to backend proxy
+      }),
     });
+
     if (!response.ok) {
       let errorMsg = 'API error';
       try {
         const errorData = await response.json();
-        errorMsg += ': ' + (errorData.error?.message || JSON.stringify(errorData));
+        errorMsg += ': ' + (errorData.error || JSON.stringify(errorData));
       } catch {}
       throw new Error(errorMsg);
     }
+
     const data = await response.json();
     // Gemini returns response in data.candidates[0].content.parts[0].text
     return data?.candidates?.[0]?.content?.parts?.[0]?.text || 'No response';
   } catch (err) {
+    if (err.message.includes('Failed to fetch')) {
+      return 'Error: Cannot connect to backend server. Please ensure it is running on port 5000.';
+    }
     return 'Error: ' + err.message;
   }
 }
