@@ -3,30 +3,30 @@ import { useDatabaseContext } from '../context/DatabaseContext';
 import '../styles/DiagramSection.css';
 
 const columnActions = [
-  { 
-    id: 'rename', 
-    label: 'Rename Column', 
-    icon: <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"/></svg> 
+  {
+    id: 'rename',
+    label: 'Rename Column',
+    icon: <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z" /></svg>
   },
-  { 
-    id: 'nullable', 
-    label: 'Toggle Nullable', 
-    icon: <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="6" y="6" width="12" height="12" rx="1" transform="rotate(45 12 12)"/></svg> 
+  {
+    id: 'nullable',
+    label: 'Toggle Nullable',
+    icon: <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="6" y="6" width="12" height="12" rx="1" transform="rotate(45 12 12)" /></svg>
   },
-  { 
-    id: 'unique', 
-    label: 'Toggle Unique', 
-    icon: <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg> 
+  {
+    id: 'unique',
+    label: 'Toggle Unique',
+    icon: <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2" /><path d="M7 11V7a5 5 0 0 1 10 0v4" /></svg>
   },
-  { 
-    id: 'index', 
-    label: 'Create Index', 
-    icon: <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg> 
+  {
+    id: 'index',
+    label: 'Create Index',
+    icon: <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="8" y1="6" x2="21" y2="6" /><line x1="8" y1="12" x2="21" y2="12" /><line x1="8" y1="18" x2="21" y2="18" /><line x1="3" y1="6" x2="3.01" y2="6" /><line x1="3" y1="12" x2="3.01" y2="12" /><line x1="3" y1="18" x2="3.01" y2="18" /></svg>
   },
-  { 
-    id: 'delete', 
-    label: 'Delete Column', 
-    icon: <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg> 
+  {
+    id: 'delete',
+    label: 'Delete Column',
+    icon: <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="3 6 5 6 21 6" /><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" /></svg>
   }
 ];
 
@@ -47,6 +47,11 @@ export default function DiagramSection() {
   const [tablePositions, setTablePositions] = useState({});
   const tableDrag = useRef(null);
   const panDrag = useRef(null);
+
+  // Track if user has manually moved/zoomed to prevent auto-reset
+  const hasInteractedRef = useRef(false);
+  // Track last size to detect resizes vs schema updates
+  const lastSizeRef = useRef({ width: 0, height: 0 });
 
   const [size, setSize] = useState({ width: 1200, height: 800 });
 
@@ -163,6 +168,9 @@ export default function DiagramSection() {
     const next = {};
     let maxX = 0;
 
+    // Track how many tables matched existing positions
+    let matchedCount = 0;
+
     Object.keys(columns)
       .map(Number)
       .sort((a, b) => a - b)
@@ -176,9 +184,15 @@ export default function DiagramSection() {
         col.forEach(t => {
           const height = HEADER + (t.columns?.length || 0) * ROW + 12;
 
+          // Preserve existing position if available, otherwise use calculated auto-layout
+          const existingPos = tablePositions[t.name];
+          if (existingPos) {
+            matchedCount++;
+          }
+
           next[t.name] = {
-            x,
-            y,
+            x: existingPos ? existingPos.x : x,
+            y: existingPos ? existingPos.y : y,
             width: widths[t.name],
             height
           };
@@ -191,36 +205,59 @@ export default function DiagramSection() {
 
     setTablePositions(next);
 
-    /* ---------- auto-center + zoom ---------- */
-    const margin = 8;
-    const footerHeight = 45; //your diagram-footer height
-    const vals = Object.values(next);
-    // bounds
-    const boundLeft = Math.min(...vals.map(p => p.x));
-    const boundTop = Math.min(...vals.map(p => p.y));
-    const boundRight = Math.max(...vals.map(p => p.x + p.width));
-    const boundBottom = Math.max(...vals.map(p => p.y + p.height));
-    const boundsW = (boundRight - boundLeft) + margin * 2;
-    const boundsH = (boundBottom - boundTop) + margin * 2;
-    const usableHeight = size.height - footerHeight;
-    // fit scale - Ensure everything fits in the viewport
-    let fitScale = Math.min(
-      1,
-      size.width / boundsW,
-      usableHeight / boundsH
-    );
+    /* ---------- auto-center + zoom (SMART) ---------- */
+    // Trigger reset if:
+    // 1. It's the very first load (no positions)
+    // 2. The container size specifically changed (e.g. tab switch/window resize)
+    // 3. We detected a "Complete Refresh" where NO tables matched previous state (e.g. loading different history)
+    // AND
+    // 4. The user hasn't manually interacted yet (unless it's a complete refresh, which forces reset)
 
-    // If 5 or fewer tables, cap the maximum size to 0.85 so they don't look overly big
-    if (tables.length <= 5) {
-      fitScale = Math.min(fitScale, 0.85);
+    const isFirstLoad = Object.keys(tablePositions).length === 0;
+    const sizeChanged = lastSizeRef.current.width !== size.width || lastSizeRef.current.height !== size.height;
+
+    // If we have previous tables, but NONE of the new tables match them, treat as new context
+    const isCompleteRefresh = Object.keys(tablePositions).length > 0 && tables.length > 0 && matchedCount === 0;
+
+    // Update last size ref
+    lastSizeRef.current = size;
+
+    // Reset interaction on complete refresh so we can auto-center
+    if (isCompleteRefresh) {
+      hasInteractedRef.current = false;
     }
 
-    setZoom(fitScale);
-    // center inside usable area
-    setPan({
-      x: (size.width - boundsW * fitScale) / 2 - boundLeft * fitScale + margin * fitScale,
-      y: (usableHeight - boundsH * fitScale) / 2 - boundTop * fitScale + margin * fitScale
-    });
+    if (!hasInteractedRef.current && (isFirstLoad || sizeChanged || isCompleteRefresh)) {
+      const margin = 8;
+      const footerHeight = 45; //your diagram-footer height
+      const vals = Object.values(next);
+      // bounds
+      const boundLeft = Math.min(...vals.map(p => p.x));
+      const boundTop = Math.min(...vals.map(p => p.y));
+      const boundRight = Math.max(...vals.map(p => p.x + p.width));
+      const boundBottom = Math.max(...vals.map(p => p.y + p.height));
+      const boundsW = (boundRight - boundLeft) + margin * 2;
+      const boundsH = (boundBottom - boundTop) + margin * 2;
+      const usableHeight = size.height - footerHeight;
+      // fit scale - Ensure everything fits in the viewport
+      let fitScale = Math.min(
+        1,
+        size.width / boundsW,
+        usableHeight / boundsH
+      );
+
+      // If 5 or fewer tables, cap the maximum size to 0.85 so they don't look overly big
+      if (tables.length <= 5) {
+        fitScale = Math.min(fitScale, 0.85);
+      }
+
+      setZoom(fitScale);
+      // center inside usable area
+      setPan({
+        x: (size.width - boundsW * fitScale) / 2 - boundLeft * fitScale + margin * fitScale,
+        y: (usableHeight - boundsH * fitScale) / 2 - boundTop * fitScale + margin * fitScale
+      });
+    }
   }, [schema, hasTables, size]);
 
   /* ---------------- PAN ---------------- */
@@ -230,6 +267,9 @@ export default function DiagramSection() {
     if (e.target.closest('.welcome-box')) return;
     if (e.target.closest('.table-card')) return;
     e.preventDefault();
+
+    hasInteractedRef.current = true; // Mark interaction
+
     panDrag.current = {
       id: e.pointerId,
       sx: e.clientX,
@@ -244,6 +284,9 @@ export default function DiagramSection() {
   const onTableDown = (e, name) => {
     setColumnMenu(null);
     e.stopPropagation();
+
+    hasInteractedRef.current = true; // Mark interaction
+
     const p = tablePositions[name];
     tableDrag.current = {
       id: e.pointerId,
@@ -300,6 +343,9 @@ export default function DiagramSection() {
   const onWheel = (e) => {
     if (!hasTables) return;
     setColumnMenu(null);
+
+    hasInteractedRef.current = true; // Mark interaction
+
     e.preventDefault();
     const rect = containerRef.current.getBoundingClientRect();
     const cx = e.clientX - rect.left;
@@ -475,27 +521,27 @@ export default function DiagramSection() {
       console.warn('No column menu available');
       return;
     }
-    
+
     if (!sendInstructionFromDiagram) {
       console.warn('sendInstructionFromDiagram not available');
       setColumnMenu(null);
       return;
     }
-    
+
     const { tableName, column } = columnMenu;
     const columnName = column.name;
     const columnType = column.type;
-    
+
     let prompt = '';
     let autoSend = true;
-    
+
     switch (actionId) {
       case 'rename':
         // For rename, just populate the input and let user provide the new name
         prompt = `Rename the column "${columnName}" in the table "${tableName}" to: `;
         autoSend = false;
         break;
-        
+
       case 'nullable':
         // Toggle nullable/non-nullable
         if (column.nullable) {
@@ -504,7 +550,7 @@ export default function DiagramSection() {
           prompt = `Make the column "${columnName}" in the table "${tableName}" nullable (allow NULL values).`;
         }
         break;
-        
+
       case 'unique':
         // Toggle unique constraint
         if (column.unique) {
@@ -513,24 +559,24 @@ export default function DiagramSection() {
           prompt = `Add a UNIQUE constraint to the column "${columnName}" in the table "${tableName}".`;
         }
         break;
-        
+
       case 'index':
         prompt = `Create an index on the column "${columnName}" in the table "${tableName}".`;
         break;
-        
+
       case 'delete':
         prompt = `Delete the column "${columnName}" from the table "${tableName}".`;
         break;
-        
+
       default:
         console.warn('Unknown action:', actionId);
         setColumnMenu(null);
         return;
     }
-        
+
     // Close menu first to prevent double-clicks
     setColumnMenu(null);
-    
+
     // Send instruction to ChatBox
     try {
       await sendInstructionFromDiagram({
@@ -546,12 +592,12 @@ export default function DiagramSection() {
   /* ---------------- ICONS ---------------- */
   const getIcons = (c) => {
     const i = [];
-    if (c.pk) i.push(<svg key="pk" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg>);
-    if (c.identity) i.push(<svg key="identity" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 9h16M4 15h16M10 3v18M14 3v18"/></svg>);
-    if (c.unique) i.push(<svg key="unique" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>);
-    if (!c.pk && !c.identity) i.push(c.nullable ? 
-      <svg key="nullable" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="6" y="6" width="12" height="12" rx="1" transform="rotate(45 12 12)"/></svg> : 
-      <svg key="nonnullable" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="6" y="6" width="12" height="12" rx="1" transform="rotate(45 12 12)"/></svg>
+    if (c.pk) i.push(<svg key="pk" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4" /></svg>);
+    if (c.identity) i.push(<svg key="identity" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 9h16M4 15h16M10 3v18M14 3v18" /></svg>);
+    if (c.unique) i.push(<svg key="unique" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2" /><path d="M7 11V7a5 5 0 0 1 10 0v4" /></svg>);
+    if (!c.pk && !c.identity) i.push(c.nullable ?
+      <svg key="nullable" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="6" y="6" width="12" height="12" rx="1" transform="rotate(45 12 12)" /></svg> :
+      <svg key="nonnullable" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="6" y="6" width="12" height="12" rx="1" transform="rotate(45 12 12)" /></svg>
     );
     return <>{i}</>;
   };
@@ -560,9 +606,10 @@ export default function DiagramSection() {
   const [showLines, setShowLines] = useState(false);
   useEffect(() => {
     if (hasTables) {
-      setShowLines(false);
-      const timer = setTimeout(() => setShowLines(true), 325);
-      return () => clearTimeout(timer);
+      if (!showLines) {
+        const timer = setTimeout(() => setShowLines(true), 325);
+        return () => clearTimeout(timer);
+      }
     } else {
       setShowLines(false);
     }
@@ -642,7 +689,7 @@ export default function DiagramSection() {
                         const rowRect = e.currentTarget.getBoundingClientRect();
                         const containerRect = containerRef.current.getBoundingClientRect();
                         const GAP = 8;
-                        
+
                         // First, position menu temporarily to measure it (hidden)
                         const tempMenu = {
                           tableName: t.name,
@@ -652,19 +699,19 @@ export default function DiagramSection() {
                           positioned: false
                         };
                         setColumnMenu(tempMenu);
-                        
+
                         // Use setTimeout to let the menu render and measure it
                         setTimeout(() => {
                           if (!columnMenuRef.current) return;
-                          
+
                           const menuRect = columnMenuRef.current.getBoundingClientRect();
                           const MENU_WIDTH = menuRect.width;
                           const MENU_HEIGHT = menuRect.height;
-                          
+
                           // Horizontal positioning
                           const spaceRight = containerRect.right - rowRect.right;
                           const spaceLeft = rowRect.left - containerRect.left;
-                          
+
                           let menuX;
                           if (spaceRight >= MENU_WIDTH + GAP) {
                             menuX = rowRect.right - containerRect.left + GAP;
@@ -673,11 +720,11 @@ export default function DiagramSection() {
                           } else {
                             menuX = rowRect.right - containerRect.left + GAP;
                           }
-                          
+
                           // Vertical positioning
                           const spaceBelow = containerRect.bottom - rowRect.top;
                           const spaceAbove = rowRect.top - containerRect.top;
-                          
+
                           let menuY;
                           if (spaceBelow >= MENU_HEIGHT) {
                             menuY = rowRect.top - containerRect.top;
@@ -688,7 +735,7 @@ export default function DiagramSection() {
                           } else {
                             menuY = rowRect.top - containerRect.top - MENU_HEIGHT + rowRect.height;
                           }
-                          
+
                           setColumnMenu({
                             tableName: t.name,
                             column: c,
@@ -748,10 +795,10 @@ export default function DiagramSection() {
       {/* RENDER COLUMN OPTIONS */}
       {columnMenu && isFinalized && (
         <div
-        ref={columnMenuRef}
+          ref={columnMenuRef}
           className="column-menu"
-          style={{ 
-            left: columnMenu.x, 
+          style={{
+            left: columnMenu.x,
             top: columnMenu.y,
             opacity: columnMenu.positioned ? 1 : 0,
             pointerEvents: columnMenu.positioned ? 'auto' : 'none'
@@ -766,23 +813,23 @@ export default function DiagramSection() {
           {columnActions.map(a => {
             let label = a.label;
             let icon = a.icon;
-            
+
             if (a.id === 'nullable' && columnMenu) {
-              label = columnMenu.column.nullable 
-                ? 'Make Non-Nullable' 
+              label = columnMenu.column.nullable
+                ? 'Make Non-Nullable'
                 : 'Make Nullable';
               icon = columnMenu.column.nullable
-                ? <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="6" y="6" width="12" height="12" rx="1" transform="rotate(45 12 12)"/></svg>
-                : <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="6" y="6" width="12" height="12" rx="1" transform="rotate(45 12 12)"/></svg>;
+                ? <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="6" y="6" width="12" height="12" rx="1" transform="rotate(45 12 12)" /></svg>
+                : <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="6" y="6" width="12" height="12" rx="1" transform="rotate(45 12 12)" /></svg>;
             } else if (a.id === 'unique' && columnMenu) {
-              label = columnMenu.column.unique 
-                ? 'Remove Unique' 
+              label = columnMenu.column.unique
+                ? 'Remove Unique'
                 : 'Make Unique';
               icon = columnMenu.column.unique
-                ? <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-                : <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>;
+                ? <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2" /><path d="M7 11V7a5 5 0 0 1 10 0v4" /></svg>
+                : <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2" /><path d="M7 11V7a5 5 0 0 1 10 0v4" /></svg>;
             }
-             
+
             return (
               <div
                 key={a.id}
@@ -804,11 +851,11 @@ export default function DiagramSection() {
           })}
         </div>
       )}
-      
+
       {/* Finalize Button for unfinalized databases */}
       {!isFinalized && databaseCode && (
         <div className="diagram-finalize-section">
-          <button 
+          <button
             className="diagram-finalize-btn"
             onPointerDown={() => {
               try {
@@ -820,21 +867,21 @@ export default function DiagramSection() {
             title="Lock schema and enable query generation"
           >
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
-              <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+              <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+              <path d="M7 11V7a5 5 0 0 1 10 0v4" />
             </svg>
             Finalize Database
           </button>
           <div className="finalize-hint">Lock schema to save & enable queries</div>
         </div>
       )}
-      
+
       <div className="diagram-footer">
-        <div className="legend-item"><span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg></span>Primary Key</div>
-        <div className="legend-item"><span><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 9h16M4 15h16M10 3v18M14 3v18"/></svg></span>Identity</div>
-        <div className="legend-item"><span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></span>Unique</div>
-        <div className="legend-item"><span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="6" y="6" width="12" height="12" rx="1" transform="rotate(45 12 12)"/></svg></span>Nullable</div>
-        <div className="legend-item"><span><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="6" y="6" width="12" height="12" rx="1" transform="rotate(45 12 12)"/></svg></span>Non-Nullable</div>
+        <div className="legend-item"><span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4" /></svg></span>Primary Key</div>
+        <div className="legend-item"><span><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 9h16M4 15h16M10 3v18M14 3v18" /></svg></span>Identity</div>
+        <div className="legend-item"><span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2" /><path d="M7 11V7a5 5 0 0 1 10 0v4" /></svg></span>Unique</div>
+        <div className="legend-item"><span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="6" y="6" width="12" height="12" rx="1" transform="rotate(45 12 12)" /></svg></span>Nullable</div>
+        <div className="legend-item"><span><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="6" y="6" width="12" height="12" rx="1" transform="rotate(45 12 12)" /></svg></span>Non-Nullable</div>
       </div>
     </div>
   );
