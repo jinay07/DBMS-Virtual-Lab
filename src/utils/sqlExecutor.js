@@ -1,3 +1,5 @@
+import { Parser } from 'node-sql-parser';
+
 class SQLExecutor {
   constructor() {
     this.tables = {};
@@ -5,6 +7,7 @@ class SQLExecutor {
     this.indexes = {};
     this.errors = [];
     this.currentDatabase = null;
+    this.parser = new Parser();
   }
 
   execute(sql) {
@@ -18,16 +21,42 @@ class SQLExecutor {
     const statements = this.splitStatements(sql);
 
     statements.forEach((stmt, index) => {
+      const trimmedStmt = stmt.trim();
+      if (!trimmedStmt) return;
+
+      // 1. Syntax Validation (Pre-execution)
       try {
-        this.executeStatement(stmt.trim());
-      } catch (error) {
-        console.error(`[SQL Executor] Error executing statement ${index + 1}:`, error.message);
-        console.error(`[SQL Executor] Statement:`, stmt.trim());
+        // node-sql-parser works best when parsing one statement at a time
+        this.parser.astify(trimmedStmt, { database: 'MySQL' });
+      } catch (err) {
+        console.warn(`[SQL Executor] Syntax error in statement ${index + 1}:`, err.message);
         this.errors.push({
-          statement: stmt.substring(0, 100) + (stmt.length > 100 ? '...' : ''),
-          error: error.message,
-          line: index + 1
+          statement: trimmedStmt.substring(0, 200) + (trimmedStmt.length > 200 ? '...' : ''),
+          error: `Syntax Error: ${err.message}`,
+          line: index + 1,
+          location: err.location
         });
+        // We still try to execute it with our custom logic because the parser 
+        // might not support some specific MySQL extensions or newer syntax 
+        // that we might want to handle manually, or vice versa.
+        // However, usually we should stop or mark it.
+      }
+
+      // 2. Logic Execution
+      try {
+        this.executeStatement(trimmedStmt);
+      } catch (error) {
+        // Only push if not already identified as a syntax error with the SAME message
+        // to avoid duplicate error reports for the same statement
+        const isDuplicate = this.errors.some(e => e.line === index + 1 && e.error.includes(error.message));
+        if (!isDuplicate) {
+          console.error(`[SQL Executor] Execution error in statement ${index + 1}:`, error.message);
+          this.errors.push({
+            statement: trimmedStmt.substring(0, 200) + (trimmedStmt.length > 200 ? '...' : ''),
+            error: error.message,
+            line: index + 1
+          });
+        }
       }
     });
 
@@ -145,7 +174,7 @@ class SQLExecutor {
     } else if (normalizedStmt.toUpperCase().startsWith('TRUNCATE TABLE')) {
       this.executeTruncateTable(normalizedStmt);
     } else {
-      throw new Error(`Unsupported statement type: ${stmt.substring(0, 50)}...`);
+      throw new Error(`Unsupported statement type: ${stmt.substring(0, 100)}...`);
     }
   }
 
@@ -190,6 +219,12 @@ class SQLExecutor {
     for (const line of lines) {
       const trimmed = line.trim();
       if (!trimmed) continue;
+
+      // Skip CHECK constraints - MySQL parses them but doesn't enforce them in many versions
+      if (trimmed.match(/^CONSTRAINT\s+`?\w+`?\s+CHECK\s*\(/i)) {
+        console.log(`[SQL Executor] Skipping CHECK constraint (not enforced in schema): ${trimmed.substring(0, 50)}...`);
+        continue;
+      }
 
       if (trimmed.match(/^PRIMARY\s+KEY/i)) {
         const pkMatch = trimmed.match(/PRIMARY\s+KEY\s*\(([^)]+)\)/i);
@@ -236,12 +271,13 @@ class SQLExecutor {
           columnsList.forEach(col => tableLevelUnique.add(col));
         }
       } else if (trimmed.match(/^CONSTRAINT\s+`?\w+`?\s+FOREIGN\s+KEY/i)) {
-        const fkMatch = trimmed.match(/CONSTRAINT\s+`?(\w+)`?\s+FOREIGN\s+KEY\s*\(`?(\w+)`?\)\s+REFERENCES\s+`?(\w+)`?\s*\(`?(\w+)`?\)/i);
+        const fkMatch = trimmed.match(/CONSTRAINT\s+`?(\w+)`?\s+FOREIGN\s+KEY\s*\(`?(\w+)`?\)\s+REFERENCES\s+`?(\w+)`?\s*\(`?(\w+)`?\)(.*)$/i);
         if (fkMatch) {
           const constraintName = fkMatch[1];
           const fromCol = fkMatch[2];
           const toTable = fkMatch[3];
           const toCol = fkMatch[4];
+          // Ignore ON DELETE and ON UPDATE clauses in fkMatch[5] - we just parse the structure
 
           this.indexes[tableName].push({
             name: constraintName,
@@ -571,7 +607,7 @@ class SQLExecutor {
     const columns = columnsStr.split(',').map(c => c.trim().replace(/[`"]/g, ''));
 
     this.addIndexToTable(tableName, indexName, 'UNIQUE', columns);
-    
+
     columns.forEach(colName => {
       const column = table.columns.find(col => col.name === colName);
       if (column) column.unique = true;
@@ -628,7 +664,7 @@ class SQLExecutor {
   }
 
   handleAddForeignKey(table, operation, tableName) {
-    const match = operation.match(/ADD\s+(?:CONSTRAINT\s+`?(\w+)`?\s+)?FOREIGN\s+KEY\s*\(\s*`?(\w+)`?\s*\)\s+REFERENCES\s+`?(\w+)`?\s*\(\s*`?(\w+)`?\s*\)/i);
+    const match = operation.match(/ADD\s+(?:CONSTRAINT\s+`?(\w+)`?\s+)?FOREIGN\s+KEY\s*\(\s*`?(\w+)`?\s*\)\s+REFERENCES\s+`?(\w+)`?\s*\(\s*`?(\w+)`?\s*\)(.*)$/i);
     if (!match) {
       throw new Error('Invalid ADD FOREIGN KEY syntax');
     }
@@ -637,6 +673,7 @@ class SQLExecutor {
     const fromCol = match[2];
     const toTable = match[3];
     const toCol = match[4];
+    // Ignore ON DELETE and ON UPDATE clauses in match[5]
 
     const fkName = constraintName || `fk_${tableName}_${fromCol}`;
 
@@ -693,7 +730,7 @@ class SQLExecutor {
     }
 
     const columnName = match[1];
-    
+
     // Check if column exists
     const columnExists = table.columns.some(col => col.name === columnName);
     if (!columnExists) {
@@ -771,7 +808,7 @@ class SQLExecutor {
     }
 
     // Also check in relationships (for FKs created without explicit constraint names)
-    const relationshipExists = this.relationships.some(rel => 
+    const relationshipExists = this.relationships.some(rel =>
       rel.constraintName === constraintName
     );
 

@@ -63,7 +63,7 @@ export const DatabaseProvider = ({ children }) => {
   // Execute migration SQL and update schema whenever databaseCode changes
   useEffect(() => {
     const executor = sqlExecutorRef.current;
-    
+
     if (databaseCode && databaseCode.trim()) {
       const result = executor.execute(databaseCode);
       setSchema(result.schema);
@@ -73,6 +73,28 @@ export const DatabaseProvider = ({ children }) => {
       setMigrationErrors([]);
     }
   }, [databaseCode]);
+
+  // Dry-run validate SQL execution (for testing chat output before applying)
+  const validateMigration = useCallback((newSQL) => {
+    // Cannot dry run if we don't know the current state context.
+    // If not finalized, current state is databaseCode.
+    // If finalized, current state is finalizedSchema (base) + newSQL (migration).
+
+    const currentCode = isFinalized ? finalizedSchema : databaseCode;
+    const testCode = isFinalized
+      ? (currentCode ? `${currentCode}\n\n${newSQL}` : newSQL)
+      : newSQL;
+
+    // We use a temporary executor to avoid polluting the main state
+    const tempExecutor = new SQLExecutor();
+    const result = tempExecutor.execute(testCode);
+
+    return {
+      success: result.errors.length === 0,
+      errors: result.errors.map(e => e.message || e.error).join('; '),
+      rawErrors: result.errors
+    };
+  }, [databaseCode, isFinalized, finalizedSchema]);
 
   // Function to update database code and parse schema
   const updateDatabaseCode = useCallback((code) => {
@@ -433,13 +455,14 @@ export const DatabaseProvider = ({ children }) => {
     chatMessages,
     setChatMessages,
     saveChatMessage,
-    migrationErrors
+    migrationErrors,
+    validateMigration
   }), [
     databaseCode, updateDatabaseCode, schema, activeTab, isFinalized,
     finalizedSchema, finalizeDatabaseSchema, generatedQueries, history,
     currentHistoryId, addQueryToHistory, updateHistorySchema, loadHistoryItem, deleteHistoryItem,
     renameHistoryItem, startNewChat, unfinalizeDatabase, registerInstructionHandler,
-    sendInstructionFromDiagram, chatMessages, saveChatMessage, migrationErrors
+    sendInstructionFromDiagram, chatMessages, saveChatMessage, migrationErrors, validateMigration
   ]);
 
   return (
