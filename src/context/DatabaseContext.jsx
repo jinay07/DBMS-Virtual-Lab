@@ -317,16 +317,17 @@ export const DatabaseProvider = ({ children }) => {
 
   // Rename a history item
   const renameHistoryItem = useCallback(async (historyId, newName) => {
+    const lastModified = new Date().toISOString();
     // Update local state
     setHistory(prev => prev.map(item =>
-      item.id === historyId ? { ...item, name: newName } : item
+      item.id === historyId ? { ...item, name: newName, lastModified } : item
     ));
 
     // Update in Firestore if user is authenticated
     if (user) {
       try {
         const historyDocRef = doc(db, 'users', user.uid, 'history', String(historyId));
-        await updateDoc(historyDocRef, { name: newName });
+        await updateDoc(historyDocRef, { name: newName, lastModified });
       } catch (error) {
         console.warn('History rename failed:', error.message);
       }
