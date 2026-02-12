@@ -245,7 +245,7 @@ export const DatabaseProvider = ({ children }) => {
       });
       return messages;
     } catch (error) {
-      console.error('Error loading chat messages:', error);
+      // Silent error handling - return empty array
       return [];
     }
   }, [user]);
@@ -465,7 +465,6 @@ export const DatabaseProvider = ({ children }) => {
     deleteHistoryItem,
     renameHistoryItem,
     startNewChat,
-    unfinalizeDatabase,
     registerInstructionHandler,
     sendInstructionFromDiagram,
     chatMessages,
@@ -478,7 +477,7 @@ export const DatabaseProvider = ({ children }) => {
     databaseCode, updateDatabaseCode, schema, activeTab, isFinalized,
     finalizedSchema, finalizeDatabaseSchema, generatedQueries, history,
     currentHistoryId, addQueryToHistory, updateHistorySchema, loadHistoryItem, deleteHistoryItem,
-    renameHistoryItem, startNewChat, unfinalizeDatabase, registerInstructionHandler,
+    renameHistoryItem, startNewChat, registerInstructionHandler,
     sendInstructionFromDiagram, chatMessages, saveChatMessage, migrationErrors, validateMigration,
     getSchemaMetadataText
   ]);
