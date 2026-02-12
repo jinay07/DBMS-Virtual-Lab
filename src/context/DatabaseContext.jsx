@@ -96,6 +96,21 @@ export const DatabaseProvider = ({ children }) => {
     };
   }, [databaseCode, isFinalized, finalizedSchema]);
 
+  // Get schema metadata as text for AI context
+  // This allows AI to see all constraint names (including auto-generated ones)
+  const getSchemaMetadataText = useCallback(() => {
+    if (!isFinalized || !finalizedSchema) {
+      return '';
+    }
+
+    // Execute the finalized schema to get the current state
+    const tempExecutor = new SQLExecutor();
+    tempExecutor.execute(finalizedSchema);
+
+    // Return the formatted metadata text
+    return tempExecutor.getSchemaMetadataText();
+  }, [isFinalized, finalizedSchema]);
+
   // Function to update database code and parse schema
   const updateDatabaseCode = useCallback((code) => {
     // Format SQL keywords to lowercase for consistency
@@ -456,13 +471,15 @@ export const DatabaseProvider = ({ children }) => {
     setChatMessages,
     saveChatMessage,
     migrationErrors,
-    validateMigration
+    validateMigration,
+    getSchemaMetadataText
   }), [
     databaseCode, updateDatabaseCode, schema, activeTab, isFinalized,
     finalizedSchema, finalizeDatabaseSchema, generatedQueries, history,
     currentHistoryId, addQueryToHistory, updateHistorySchema, loadHistoryItem, deleteHistoryItem,
     renameHistoryItem, startNewChat, unfinalizeDatabase, registerInstructionHandler,
-    sendInstructionFromDiagram, chatMessages, saveChatMessage, migrationErrors, validateMigration
+    sendInstructionFromDiagram, chatMessages, saveChatMessage, migrationErrors, validateMigration,
+    getSchemaMetadataText
   ]);
 
   return (

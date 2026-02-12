@@ -208,6 +208,7 @@
   border-radius: 7px;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
   border: 1px solid #efefef;
+  min-width: 250px;
   cursor: grab;
   pointer-events: auto;
   user-select: none;

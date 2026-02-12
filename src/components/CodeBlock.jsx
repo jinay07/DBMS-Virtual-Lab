@@ -158,7 +158,7 @@ const CodeBlock = ({ language, children, status, error, onFix }) => {
             options={{
               readOnly: true,
               automaticLayout: true,
-              wordWrap: 'on',
+              wordWrap: 'off',
               minimap: { enabled: false },
               fontSize: 13,
               fontFamily: "'Fira Code', 'Monaco', 'Menlo', 'Courier New', monospace",

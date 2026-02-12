@@ -315,9 +315,31 @@ class SQLExecutor {
         const fromCol = fkMatch[1];
         const toTable = fkMatch[2];
         const toCol = fkMatch[3];
+
+        // Generate a constraint name for unnamed foreign keys
+        // MySQL uses tablename_ibfk_1, tablename_ibfk_2, etc.
+        // We need to find the next available number to avoid conflicts
+        let counter = 1;
+        let constraintName = `${tableName}_ibfk_${counter}`;
+
+        // Check for existing constraints with the same base name
+        while (this.indexes[tableName].some(idx => idx.name === constraintName)) {
+          counter++;
+          constraintName = `${tableName}_ibfk_${counter}`;
+        }
+
+        // Store the foreign key in indexes so it can be dropped later
+        this.indexes[tableName].push({
+          name: constraintName,
+          type: 'FOREIGN_KEY',
+          columns: [fromCol],
+          references: { table: toTable, column: toCol }
+        });
+
         this.relationships.push({
           from: `${tableName}.${fromCol}`,
-          to: `${toTable}.${toCol}`
+          to: `${toTable}.${toCol}`,
+          constraintName: constraintName
         });
       }
     });
@@ -675,7 +697,21 @@ class SQLExecutor {
     const toCol = match[4];
     // Ignore ON DELETE and ON UPDATE clauses in match[5]
 
-    const fkName = constraintName || `fk_${tableName}_${fromCol}`;
+    // Generate constraint name if not provided
+    // Use MySQL-style counter-based naming: tablename_ibfk_1, tablename_ibfk_2, etc.
+    let fkName;
+    if (constraintName) {
+      fkName = constraintName;
+    } else {
+      let counter = 1;
+      fkName = `${tableName}_ibfk_${counter}`;
+
+      // Find next available number
+      while (this.indexes[tableName].some(idx => idx.name === fkName)) {
+        counter++;
+        fkName = `${tableName}_ibfk_${counter}`;
+      }
+    }
 
     const existingFK = this.indexes[tableName].find(idx =>
       idx.name === fkName && idx.type === 'FOREIGN_KEY'
@@ -1167,6 +1203,103 @@ class SQLExecutor {
     }
 
     return result;
+  }
+
+  /**
+   * Get schema metadata for AI context
+   * Returns formatted information about tables, columns, and constraints
+   * This allows AI to see auto-generated constraint names
+   */
+  getSchemaMetadata() {
+    const metadata = {
+      tables: [],
+      constraints: []
+    };
+
+    // Build table information
+    Object.values(this.tables).forEach(table => {
+      const tableInfo = {
+        name: table.name,
+        columns: table.columns.map(col => ({
+          name: col.name,
+          type: col.type,
+          isPrimaryKey: col.pk,
+          isUnique: col.unique,
+          isNullable: col.nullable,
+          hasDefault: col.defaultValue !== null
+        }))
+      };
+      metadata.tables.push(tableInfo);
+
+      // Build constraint information for this table
+      if (this.indexes[table.name]) {
+        this.indexes[table.name].forEach(index => {
+          const constraint = {
+            table: table.name,
+            name: index.name,
+            type: index.type,
+            columns: index.columns
+          };
+
+          // Add reference info for foreign keys
+          if (index.type === 'FOREIGN_KEY' && index.references) {
+            constraint.references = {
+              table: index.references.table,
+              column: index.references.column
+            };
+          }
+
+          metadata.constraints.push(constraint);
+        });
+      }
+    });
+
+    return metadata;
+  }
+
+  /**
+   * Format schema metadata as human-readable text for AI
+   * This creates a concise summary that can be included in prompts
+   */
+  getSchemaMetadataText() {
+    const metadata = this.getSchemaMetadata();
+
+    if (metadata.tables.length === 0) {
+      return '';
+    }
+
+    const lines = ['CURRENT SCHEMA:'];
+
+    // List all tables
+    const tableNames = metadata.tables.map(t => t.name).join(', ');
+    lines.push(`Tables: ${tableNames}`);
+    lines.push('');
+
+    // List constraints by table
+    metadata.tables.forEach(table => {
+      const tableConstraints = metadata.constraints.filter(c => c.table === table.name);
+
+      if (tableConstraints.length > 0) {
+        lines.push(`${table.name}:`);
+
+        tableConstraints.forEach(constraint => {
+          if (constraint.type === 'FOREIGN_KEY') {
+            const colsStr = constraint.columns.join(', ');
+            const refTable = constraint.references.table;
+            const refCol = constraint.references.column;
+            lines.push(`  - Foreign Key: \`${constraint.name}\` (${colsStr} → ${refTable}.${refCol})`);
+          } else if (constraint.type === 'UNIQUE') {
+            const colsStr = constraint.columns.join(', ');
+            lines.push(`  - Unique Constraint: \`${constraint.name}\` (${colsStr})`);
+          } else if (constraint.type === 'INDEX') {
+            const colsStr = constraint.columns.join(', ');
+            lines.push(`  - Index: \`${constraint.name}\` (${colsStr})`);
+          }
+        });
+      }
+    });
+
+    return lines.join('\n');
   }
 
   getResult() {
