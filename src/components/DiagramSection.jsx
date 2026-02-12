@@ -140,18 +140,39 @@ export default function DiagramSection() {
 
     const widths = {};
     tables.forEach(t => {
-      let maxName = 0;
-      let maxType = 0;
+      let maxRowWidth = 0;
+
+      // Header width
+      // Pad(12) + Icon(16) + Gap(8) + Name(bold 16px ~9.5/char) + Pad(12)
+      const headerWidth = 48 + (t.name.length * 9.5);
+
       t.columns?.forEach(c => {
-        maxName = Math.max(maxName, c.name.length);
-        maxType = Math.max(maxType, c.type.length);
+        // Count icons
+        let iconCount = 0;
+        if (c.pk) iconCount++;
+        if (c.identity) iconCount++;
+        if (c.unique) iconCount++;
+        if (!c.pk && !c.identity) iconCount++; // always has at least one icon (pk/identity OR nullable status)
+
+        // Constraints width: icons(14px) + gaps(5px)
+        // If 0 icons (unlikely), width is 0
+        const constraintsWidth = iconCount > 0
+          ? (iconCount * 14) + ((iconCount - 1) * 5)
+          : 0;
+
+        // Content width components
+        // PadLeft(12) + Constraints + Gap(10) + Name(15px ~8.5/char) + Gap(10) + Type(12px ~7/char) + PadRight(12)
+        // Base padding/gaps = 12 + 10 + 10 + 12 = 44
+        const rowWidth =
+          44 +
+          constraintsWidth +
+          (c.name.length * 8.5) +
+          (c.type.length * 7);
+
+        maxRowWidth = Math.max(maxRowWidth, rowWidth);
       });
 
-      widths[t.name] =
-        maxName * AVG_CHAR +
-        maxType * AVG_CHAR +
-        ICON_COL +
-        PAD;
+      widths[t.name] = Math.max(headerWidth, maxRowWidth, 250);
     });
 
     const columnWidth = Math.max(...Object.values(widths));
@@ -641,6 +662,12 @@ export default function DiagramSection() {
     <div
       ref={containerRef}
       className="diagram-section"
+      style={{
+        '--pan-x': `${pan.x}px`,
+        '--pan-y': `${pan.y}px`,
+        '--grid-step': `${30 * zoom}px`,
+        '--dot-diameter': `${1.5 * zoom}px`,
+      }}
       onPointerDown={onContainerDown}
       onWheel={onWheel}
     >
