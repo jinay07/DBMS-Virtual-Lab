@@ -31,7 +31,7 @@ const columnActions = [
 ];
 
 export default function DiagramSection() {
-  const { schema = {}, sendInstructionFromDiagram, isFinalized, databaseCode, finalizeDatabaseSchema } = useDatabaseContext() || {};
+  const { schema = {}, sendInstructionFromDiagram, isFinalized, databaseCode, finalizeDatabaseSchema, currentHistoryId } = useDatabaseContext() || {};
   const hasTables = Array.isArray(schema.tables) && schema.tables.length > 0;
 
   const containerRef = useRef(null);
@@ -55,6 +55,8 @@ export default function DiagramSection() {
   const lastSizeRef = useRef({ width: 0, height: 0 });
   // Track previous table names to detect structural changes
   const prevTableNamesRef = useRef([]);
+  // Track previous history ID to detect database context switches
+  const prevHistoryIdRef = useRef(null);
 
   const [size, setSize] = useState({ width: 1200, height: 800 });
 
@@ -83,8 +85,8 @@ export default function DiagramSection() {
 
     const HEADER = 44;
     const ROW = 38;
-    const GAP_Y = 10;
-    const GAP_X = 100;
+    const GAP_Y = 40; // Increased vertical gap
+    const GAP_X = 120; // Increased horizontal gap
     const START_X = 100;
 
     /* ---------- build graph ---------- */
@@ -155,10 +157,12 @@ export default function DiagramSection() {
         if (!c.pk && !c.identity) iconCount++; // always has at least one icon (pk/identity OR nullable status)
 
         // Constraints width: icons(14px) + gaps(5px)
-        // If 0 icons (unlikely), width is 0
         const constraintsWidth = iconCount > 0
           ? (iconCount * 14) + ((iconCount - 1) * 5)
           : 0;
+
+        // Truncate type for width calculation (matches display)
+        const displayType = c.type.length > 15 ? c.type.substring(0, 15) + '...' : c.type;
 
         // Content width components
         // PadLeft(12) + Constraints + Gap(10) + Name(15px ~8.5/char) + Gap(10) + Type(12px ~7/char) + PadRight(12)
@@ -167,7 +171,7 @@ export default function DiagramSection() {
           44 +
           constraintsWidth +
           (c.name.length * 8.5) +
-          (c.type.length * 7);
+          (displayType.length * 7);
 
         maxRowWidth = Math.max(maxRowWidth, rowWidth);
       });
@@ -197,12 +201,20 @@ export default function DiagramSection() {
     // Track how many tables matched existing positions
     let matchedCount = 0;
 
-    // Check for structural changes (tables added/removed)
+    // Track structural changes (tables added/removed)
     const currentTableNames = tables.map(t => t.name).sort();
     const prevTableNames = prevTableNamesRef.current;
 
+    // Detect context switch (different database loaded from history)
+    const isContextSwitch = currentHistoryId !== prevHistoryIdRef.current;
+    if (isContextSwitch) {
+      hasInteractedRef.current = false; // Reset interaction state to allow auto-centering
+      prevHistoryIdRef.current = currentHistoryId;
+    }
+
     // Simple array comparison
-    const isStructuralChange = currentTableNames.length !== prevTableNames.length ||
+    const isStructuralChange = isContextSwitch ||
+      currentTableNames.length !== prevTableNames.length ||
       !currentTableNames.every((name, i) => name === prevTableNames[i]);
 
     // Update ref
@@ -221,8 +233,10 @@ export default function DiagramSection() {
         col.forEach(t => {
           const height = HEADER + (t.columns?.length || 0) * ROW + 12;
 
+          // Center the table horizontally within the column lane
+          const xOffset = (columnWidth - (widths[t.name] || 250)) / 2;
+
           // Preserve existing position ONLY if NO structural change
-          // If structural change occurs, we want "as if going from migration to diagram" (auto-layout)
           let existingPos = null;
           if (!isStructuralChange) {
             existingPos = tablePositions[t.name];
@@ -233,7 +247,7 @@ export default function DiagramSection() {
           }
 
           next[t.name] = {
-            x: existingPos ? existingPos.x : x,
+            x: existingPos ? existingPos.x : x + xOffset,
             y: existingPos ? existingPos.y : y,
             width: widths[t.name],
             height
@@ -271,9 +285,11 @@ export default function DiagramSection() {
     }
 
     if (!hasInteractedRef.current && (isFirstLoad || sizeChanged || isCompleteRefresh || isStructuralChange)) {
-      const margin = 8;
-      const footerHeight = 45; //your diagram-footer height
+      const margin = 40; // Increased margin for better padding
+      const footerHeight = 45;
       const vals = Object.values(next);
+      if (vals.length === 0) return;
+
       // bounds
       const boundLeft = Math.min(...vals.map(p => p.x));
       const boundTop = Math.min(...vals.map(p => p.y));
@@ -285,8 +301,8 @@ export default function DiagramSection() {
       // fit scale - Ensure everything fits in the viewport
       let fitScale = Math.min(
         1,
-        size.width / boundsW,
-        usableHeight / boundsH
+        size.width / (boundsW || 1),
+        usableHeight / (boundsH || 1)
       );
 
       // If 5 or fewer tables, cap the maximum size to 0.85 so they don't look overly big
@@ -301,7 +317,7 @@ export default function DiagramSection() {
         y: (usableHeight - boundsH * fitScale) / 2 - boundTop * fitScale + margin * fitScale
       });
     }
-  }, [schema, hasTables, size]);
+  }, [schema, hasTables, size, currentHistoryId, isFinalized]);
 
   /* ---------------- PAN ---------------- */
   const onContainerDown = (e) => {
@@ -660,6 +676,7 @@ export default function DiagramSection() {
 
   return (
     <div
+      key={currentHistoryId || 'new-diagram'}
       ref={containerRef}
       className="diagram-section"
       style={{
@@ -700,7 +717,7 @@ export default function DiagramSection() {
             if (!p) return null;
             return (
               <div
-                key={t.name}
+                key={`${currentHistoryId || 'active'}-${t.name}`}
                 className="table-card"
                 style={{
                   left: p.x,
@@ -797,7 +814,9 @@ export default function DiagramSection() {
                     >
                       <span className="column-constraints">{getIcons(c)}</span>
                       <span className="column-name">{c.name}</span>
-                      <span className="column-type">{c.type}</span>
+                      <span className="column-type" title={c.type}>
+                        {c.type.length > 15 ? c.type.substring(0, 15) + '...' : c.type}
+                      </span>
                     </div>
                   ))}
                 </div>
