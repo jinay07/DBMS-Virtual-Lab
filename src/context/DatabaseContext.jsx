@@ -63,7 +63,7 @@ export const DatabaseProvider = ({ children }) => {
   // Execute migration SQL and update schema whenever databaseCode changes
   useEffect(() => {
     const executor = sqlExecutorRef.current;
-    
+
     if (databaseCode && databaseCode.trim()) {
       const result = executor.execute(databaseCode);
       setSchema(result.schema);
@@ -73,6 +73,43 @@ export const DatabaseProvider = ({ children }) => {
       setMigrationErrors([]);
     }
   }, [databaseCode]);
+
+  // Dry-run validate SQL execution (for testing chat output before applying)
+  const validateMigration = useCallback((newSQL) => {
+    // Cannot dry run if we don't know the current state context.
+    // If not finalized, current state is databaseCode.
+    // If finalized, current state is finalizedSchema (base) + newSQL (migration).
+
+    const currentCode = isFinalized ? finalizedSchema : databaseCode;
+    const testCode = isFinalized
+      ? (currentCode ? `${currentCode}\n\n${newSQL}` : newSQL)
+      : newSQL;
+
+    // We use a temporary executor to avoid polluting the main state
+    const tempExecutor = new SQLExecutor();
+    const result = tempExecutor.execute(testCode);
+
+    return {
+      success: result.errors.length === 0,
+      errors: result.errors.map(e => e.message || e.error).join('; '),
+      rawErrors: result.errors
+    };
+  }, [databaseCode, isFinalized, finalizedSchema]);
+
+  // Get schema metadata as text for AI context
+  // This allows AI to see all constraint names (including auto-generated ones)
+  const getSchemaMetadataText = useCallback(() => {
+    if (!isFinalized || !finalizedSchema) {
+      return '';
+    }
+
+    // Execute the finalized schema to get the current state
+    const tempExecutor = new SQLExecutor();
+    tempExecutor.execute(finalizedSchema);
+
+    // Return the formatted metadata text
+    return tempExecutor.getSchemaMetadataText();
+  }, [isFinalized, finalizedSchema]);
 
   // Function to update database code and parse schema
   const updateDatabaseCode = useCallback((code) => {
@@ -280,16 +317,17 @@ export const DatabaseProvider = ({ children }) => {
 
   // Rename a history item
   const renameHistoryItem = useCallback(async (historyId, newName) => {
+    const lastModified = new Date().toISOString();
     // Update local state
     setHistory(prev => prev.map(item =>
-      item.id === historyId ? { ...item, name: newName } : item
+      item.id === historyId ? { ...item, name: newName, lastModified } : item
     ));
 
     // Update in Firestore if user is authenticated
     if (user) {
       try {
         const historyDocRef = doc(db, 'users', user.uid, 'history', String(historyId));
-        await updateDoc(historyDocRef, { name: newName });
+        await updateDoc(historyDocRef, { name: newName, lastModified });
       } catch (error) {
         console.warn('History rename failed:', error.message);
       }
@@ -432,13 +470,16 @@ export const DatabaseProvider = ({ children }) => {
     chatMessages,
     setChatMessages,
     saveChatMessage,
-    migrationErrors
+    migrationErrors,
+    validateMigration,
+    getSchemaMetadataText
   }), [
     databaseCode, updateDatabaseCode, schema, activeTab, isFinalized,
     finalizedSchema, finalizeDatabaseSchema, generatedQueries, history,
     currentHistoryId, addQueryToHistory, updateHistorySchema, loadHistoryItem, deleteHistoryItem,
     renameHistoryItem, startNewChat, registerInstructionHandler,
-    sendInstructionFromDiagram, chatMessages, saveChatMessage, migrationErrors
+    sendInstructionFromDiagram, chatMessages, saveChatMessage, migrationErrors, validateMigration,
+    getSchemaMetadataText
   ]);
 
   return (

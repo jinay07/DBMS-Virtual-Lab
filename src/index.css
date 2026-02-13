@@ -226,3 +226,64 @@ nav {
     padding: 0.8rem 2.2rem;
   }
 }
+
+/* ============================================
+   DARK MODE STYLES - VARIED SHADES
+   ============================================ */
+[data-theme="dark"] body {
+  background-color: #1a1a1a;
+  color: #e5e5e5;
+}
+
+[data-theme="dark"] header {
+  background: rgba(26, 26, 26, 0.95);
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+}
+
+[data-theme="dark"] .nav-links a {
+  color: #9ca3af;
+}
+
+[data-theme="dark"] .nav-links a:hover {
+  color: #f5f5f5;
+}
+
+[data-theme="dark"] .btn-login {
+  background: linear-gradient(135deg, #f5f5f5, #e5e5e5);
+  color: #171717 !important;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+}
+
+[data-theme="dark"] .global-notification {
+  background: #262626;
+  color: #e5e5e5;
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.4), 0 0 0 1px rgba(255, 255, 255, 0.1);
+}
+
+[data-theme="dark"] .global-notification.success {
+  border-left-color: #27ae60;
+}
+
+[data-theme="dark"] .global-notification.error {
+  border-left-color: #e74c3c;
+}
+
+/* Force Light Mode for specific Navbars (Home & About) */
+[data-theme="dark"] header.always-light {
+  background: rgba(255, 255, 255, 0.95);
+  box-shadow: 0 4px 20px rgba(165, 12, 34, 0.08);
+}
+
+[data-theme="dark"] header.always-light .nav-links a {
+  color: #2c3e50;
+}
+
+[data-theme="dark"] header.always-light .nav-links a:hover {
+  color: #A50C22;
+}
+
+[data-theme="dark"] header.always-light .btn-login {
+  background: linear-gradient(135deg, #A50C22, #8A0A1C);
+  color: #ffffff !important;
+  box-shadow: 0 4px 12px rgba(165, 12, 34, 0.2);
+}

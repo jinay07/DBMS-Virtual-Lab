@@ -20,20 +20,16 @@
     position: relative;
     z-index: 1;
     height: calc(100vh - 63px);
-    /* Subtract header height */
 }
 
 /* Remove the overlay */
 .sidebar-overlay {
     position: fixed;
     top: 63px;
-    /* Below header */
     left: 350px;
-    /* Start after the sidebar */
     right: 0;
     bottom: 0;
     background-color: transparent;
-    /* Make it transparent instead of dark */
     z-index: 90;
     display: none;
 }
@@ -47,7 +43,6 @@
    ============================================ */
 @media (max-width: 1024px) {
 
-    /* Show mobile navigation */
     .mobile-nav {
         display: flex;
         background-color: #fff;
@@ -73,7 +68,6 @@
         justify-content: center;
     }
 
-    /* Hide icons on small mobile, show on larger screens */
     .mobile-nav-icon {
         display: none;
     }
@@ -88,14 +82,11 @@
         color: #000;
     }
 
-    /* Adjust panels container height for mobile nav */
     .panels-container {
         height: calc(100vh - 63px - 55px);
-        /* Header + Mobile Nav */
         flex-direction: column;
     }
 
-    /* Panel visibility based on data-mobile-tab */
     .layout[data-mobile-tab="chat"] .right-panel {
         display: none;
     }
@@ -107,7 +98,6 @@
     }
 }
 
-/* Show icons on tablet and larger mobiles */
 @media (min-width: 600px) and (max-width: 1024px) {
     .mobile-nav-icon {
         display: inline-flex;
@@ -115,4 +105,34 @@
         align-items: center;
         justify-content: center;
     }
+}
+
+/* ============================================
+   DARK MODE STYLES - VARIED SHADES
+   ============================================ */
+[data-theme="dark"] .layout {
+    background-color: #1a1a1a;
+}
+
+[data-theme="dark"] .panels-container {
+    background-color: #1a1a1a;
+}
+
+[data-theme="dark"] .mobile-nav {
+    background-color: #1a1a1a;
+    border-bottom-color: #2d2d2d;
+}
+
+[data-theme="dark"] .mobile-nav-btn {
+    color: #a0a0a0;
+}
+
+[data-theme="dark"] .mobile-nav-btn:hover {
+    background-color: #252525;
+    color: #ffffff;
+}
+
+[data-theme="dark"] .mobile-nav-btn.active {
+    background-color: #252525;
+    color: #ffffff;
 }

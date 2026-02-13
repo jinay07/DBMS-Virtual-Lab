@@ -207,7 +207,7 @@
   text-align: left;
   border: none;
   padding: 0;
-  width: fit-content;
+  width: 100%;
   max-width: 100%;
   display: block;
   font-size: 15px;
@@ -382,6 +382,8 @@
   margin-right: -15px;
   transition: none !important;
   transform: none !important;
+  background: linear-gradient(135deg, #000000, #000000);
+  color: #ffffff;
 }
 
 .send-btn:hover {
@@ -415,8 +417,29 @@
 .send-btn svg {
   width: 16px;
   height: 16px;
-  stroke: white;
+  stroke: #ffffff;
   transition: stroke 0.2s ease;
+}
+
+.send-btn:enabled svg {
+  stroke: #ffffff;
+}
+
+.attachment-btn:hover svg {
+  stroke: #898989;
+}
+
+[data-theme="dark"] .send-btn {
+  background: linear-gradient(135deg, #f5f5f5, #f5f5f5);
+  color: #171717;
+}
+
+[data-theme="dark"] .send-btn svg {
+  stroke: #171717;
+}
+
+[data-theme="dark"] .send-btn:enabled svg {
+  stroke: #171717;
 }
 
 .attachment-btn:hover svg {
@@ -487,4 +510,123 @@
     flex: 1 1 auto;
     min-width: fit-content;
   }
+}
+
+/* ============================================
+   DARK MODE STYLES - VARIED SHADES
+   ============================================ */
+[data-theme="dark"] .chat-messages-container {
+  scrollbar-color: #3d3d3d transparent;
+}
+
+[data-theme="dark"] .chat-messages-container::-webkit-scrollbar-thumb {
+  background: #3d3d3d;
+}
+
+[data-theme="dark"] .chat-messages-container::-webkit-scrollbar-thumb:hover {
+  background: #4d4d4d;
+}
+
+[data-theme="dark"] .chatbox-title {
+  color: #e5e5e5;
+}
+
+[data-theme="dark"] .chatbox-description {
+  color: #9ca3af;
+}
+
+[data-theme="dark"] .option-btn {
+  background-color: #262626;
+  color: #e5e5e5;
+  border: 1px solid #404040;
+}
+
+[data-theme="dark"] .option-btn:hover {
+  background-color: #303030;
+}
+
+[data-theme="dark"] .scroll-to-bottom-btn {
+  background: #262626;
+  color: #e5e5e5;
+  border-color: #404040;
+}
+
+[data-theme="dark"] .scroll-to-bottom-btn svg {
+  fill: #e5e5e5;
+}
+
+[data-theme="dark"] .user-message .message-bubble {
+  background-color: #303030;
+  color: #e5e5e5;
+  border: 1px solid #404040;
+}
+
+[data-theme="dark"] .ai-message .message-bubble {
+  color: #e5e5e5;
+}
+
+[data-theme="dark"] .msg-label {
+  color: #e5e5e5;
+}
+
+[data-theme="dark"] .msg-details {
+  color: #e5e5e5;
+}
+
+[data-theme="dark"] .typing-indicator {
+  color: #9ca3af;
+}
+
+[data-theme="dark"] .finalized-mode-indicator {
+  background: #262626;
+  border-color: #404040;
+  color: #e5e5e5;
+}
+
+[data-theme="dark"] .chatbox-form {
+  background-color: #262626;
+  border-color: #404040;
+}
+
+[data-theme="dark"] .chatbox-input {
+  color: #e5e5e5;
+}
+
+[data-theme="dark"] .chatbox-input::placeholder {
+  color: #6b7280;
+}
+
+[data-theme="dark"] .chatbox-form:focus-within {
+  border-color: #525252;
+}
+
+[data-theme="dark"] .send-btn {
+  background: linear-gradient(135deg, #f5f5f5, #f5f5f5);
+  color: #171717;
+}
+
+[data-theme="dark"] .send-btn:hover {
+  background: linear-gradient(135deg, #e5e5e5, #e5e5e5);
+}
+
+[data-theme="dark"] .send-btn:disabled {
+  background: #404040;
+  color: #9ca3af;
+}
+
+[data-theme="dark"] .send-btn:disabled svg {
+  stroke: #9ca3af;
+}
+
+[data-theme="dark"] .attachment-btn:hover,
+[data-theme="dark"] .send-btn:hover {
+  background-color: #303030;
+}
+
+[data-theme="dark"] .attachment-btn svg {
+  stroke: #9ca3af !important;
+}
+
+[data-theme="dark"] .attachment-btn:hover svg {
+  stroke: #d4d4d4;
 }

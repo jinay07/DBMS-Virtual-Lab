@@ -4,6 +4,7 @@ import Layout from './components/Layout';
 import { SidebarProvider } from './context/SidebarContext';
 import { DatabaseProvider } from './context/DatabaseContext';
 import { AuthProvider } from './context/AuthContext';
+import { ThemeProvider } from './context/ThemeContext';
 import './App.css';
 import Home from './components/Home';
 import About from './components/About';
@@ -16,12 +17,14 @@ function App() {
         <AuthProvider>
           <SidebarProvider>
             <DatabaseProvider>
-              <Routes>
-                <Route path="/" element={<Home />} />
-                <Route path="/layout" element={<Layout />} />
-                <Route path="/about" element={<About />} />
-                <Route path="/login" element={<Login />} />
-              </Routes>
+              <ThemeProvider>
+                <Routes>
+                  <Route path="/" element={<Home />} />
+                  <Route path="/layout" element={<Layout />} />
+                  <Route path="/about" element={<About />} />
+                  <Route path="/login" element={<Login />} />
+                </Routes>
+              </ThemeProvider>
             </DatabaseProvider>
           </SidebarProvider>
         </AuthProvider>

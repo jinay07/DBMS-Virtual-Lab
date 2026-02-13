@@ -1,9 +1,11 @@
 import { useDatabaseContext } from '../context/DatabaseContext';
 import Editor from '@monaco-editor/react';
 import '../styles/MigrationSection.css';
+import { useTheme } from '../context/ThemeContext';
 
 export default function MigrationSection() {
   const { databaseCode, isFinalized, migrationErrors } = useDatabaseContext();
+  const { isDarkMode } = useTheme();
 
   const value = isFinalized && databaseCode
     ? `-- Migration Finalized\n-- Database schema has been locked\n\n${databaseCode.trim()}`
@@ -12,12 +14,33 @@ export default function MigrationSection() {
       : '-- Migrations will appear here as you chat with AI';
 
   function handleEditorWillMount(monaco) {
-    monaco.editor.defineTheme("my-theme", {
+    monaco.editor.defineTheme("cursor-dark", {
+      base: "vs-dark",
+      inherit: true,
+      rules: [],
+      colors: {
+        "editor.background": "#262626",
+        "editor.foreground": "#e5e5e5",
+        "editorCursor.foreground": "#f5f5f5",
+        "editor.lineHighlightBackground": "#303030",
+        "editorLineNumber.foreground": "#737373",
+        "editor.selectionBackground": "#404040",
+        "editor.inactiveSelectionBackground": "#303030",
+      },
+    });
+
+    monaco.editor.defineTheme("cursor-light", {
       base: "vs",
       inherit: true,
       rules: [],
       colors: {
         "editor.background": "#f8f8f8",
+        "editor.foreground": "#0a0a0a",
+        "editorCursor.foreground": "#000000",
+        "editor.lineHighlightBackground": "#f0f0f0",
+        "editorLineNumber.foreground": "#999999",
+        "editor.selectionBackground": "#e0e0e0",
+        "editor.inactiveSelectionBackground": "#f5f5f5",
       },
     });
   }
@@ -44,7 +67,7 @@ export default function MigrationSection() {
           height="100%"
           defaultLanguage="sql"
           value={value}
-          theme="my-theme"
+          theme={isDarkMode ? "cursor-dark" : "cursor-light"}
           beforeMount={handleEditorWillMount}
           onMount={(editor) => {
             setTimeout(() => {
@@ -64,6 +87,10 @@ export default function MigrationSection() {
             cursorBlinking: 'solid',
             cursorStyle: 'line',
             cursorWidth: 2,
+            fontFamily: "'Fira Code', 'Monaco', 'Menlo', 'Courier New', monospace",
+            lineNumbers: 'on',
+            renderLineHighlight: 'line',
+            scrollBeyondLastLine: true,
           }}
         />
       </div>

@@ -32,7 +32,7 @@ const About = () => {
       <div className="gradient-orb orb-3"></div>
 
       {/* Header */}
-      <header>
+      <header className="always-light">
         <nav>
           <div className="logo">
             <Link to="/">

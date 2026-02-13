@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 import { getApiKey, setApiKey, clearApiKey } from "../utils/apiKeyStore";
+import { useTheme } from "../context/ThemeContext";
 import "../styles/ApiKeyInlineButton.css";
 
 export default function ApiKeyDialogButton({setKey}) {
   const dialogRef = useRef(null);
   const [hasKey, setHasKey] = useState(false);
   const [input, setInput] = useState("");
+  const { isDarkMode } = useTheme();
 
   useEffect(() => {
     setHasKey(!!getApiKey());
@@ -40,7 +42,12 @@ export default function ApiKeyDialogButton({setKey}) {
         {!hasKey ? (
           /* NEW INSTRUCTION CARD */
           <div className="api-setup-card">
-            <div className="card-icon">🔑</div>
+            <div className="card-icon">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+              </svg>
+            </div>
             <div className="card-content">
               <h3>Setup Gemini API</h3>
               <p>
