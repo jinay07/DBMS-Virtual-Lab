@@ -318,3 +318,95 @@
   }
 }
 
+/* ============================================
+   DARK MODE STYLES - VARIED SHADES
+   ============================================ */
+[data-theme="dark"] .header {
+  background-color: #1a1a1a;
+  border-bottom-color: #2d2d2d;
+}
+
+[data-theme="dark"] .header-session-name {
+  color: #e5e5e5;
+}
+
+[data-theme="dark"] .header-btn:hover {
+  background-color: #252525;
+}
+
+[data-theme="dark"] .new-chat-btn:not(.disabled):hover {
+  background-color: #252525;
+}
+
+[data-theme="dark"] .header-btn svg {
+  stroke: #999;
+}
+
+[data-theme="dark"] .header-btn:hover svg {
+  stroke: #ffffff;
+}
+
+/* Dark mode logout modal */
+[data-theme="dark"] .logout-modal-overlay {
+  background-color: rgba(0, 0, 0, 0.7);
+  backdrop-filter: blur(4px);
+}
+
+[data-theme="dark"] .logout-modal-container {
+  background: #262626;
+  border: 1px solid #404040;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+}
+
+[data-theme="dark"] .logout-modal-title {
+  color: #f5f5f5;
+}
+
+[data-theme="dark"] .logout-modal-text {
+  color: #9ca3af;
+}
+
+[data-theme="dark"] .logout-email {
+  color: #9ca3af;
+}
+
+[data-theme="dark"] .logout-btn-confirm {
+  background-color: #f5f5f5;
+  color: #171717;
+}
+
+[data-theme="dark"] .logout-btn-confirm:hover {
+  background-color: #e5e5e5;
+}
+
+[data-theme="dark"] .logout-btn-cancel {
+  background-color: transparent;
+  color: #f5f5f5;
+  border-color: #525252;
+}
+
+[data-theme="dark"] .logout-btn-cancel:hover {
+  background-color: #303030;
+}
+
+/* Dark mode mobile nav */
+@media (max-width: 1024px) {
+  [data-theme="dark"] .mobile-nav {
+    background-color: #1a1a1a;
+    border-bottom-color: #2d2d2d;
+  }
+
+  [data-theme="dark"] .mobile-nav-btn {
+    color: #9ca3af;
+  }
+
+  [data-theme="dark"] .mobile-nav-btn:hover {
+    background-color: #252525;
+    color: #ffffff;
+  }
+
+  [data-theme="dark"] .mobile-nav-btn.active {
+    background-color: #252525;
+    color: #ffffff;
+  }
+}

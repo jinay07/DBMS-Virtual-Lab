@@ -89,7 +89,7 @@ const Home = () => {
       <div className="gradient-orb orb-2"></div>
       <div className="gradient-orb orb-3"></div>
 
-      <header>
+      <header className="always-light">
         <nav>
           <div className="logo">
             <Link to="/">
