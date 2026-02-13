@@ -25,20 +25,38 @@ const CodeBlock = ({ language, children, status, error, onFix }) => {
   };
 
   function handleEditorWillMount(monaco) {
-    monaco.editor.defineTheme(isDarkMode ? "codeblock-dark" : "codeblock-light", {
-      base: isDarkMode ? "vs-dark" : "vs",
+    const darkTheme = {
+      base: "vs-dark",
       inherit: true,
       rules: [],
       colors: {
-        "editor.background": isDarkMode ? "#262626" : "#f8fafc",
-        "editor.foreground": isDarkMode ? "#e5e5e5" : "#24292f",
-        "editorCursor.foreground": isDarkMode ? "#e5e5e5" : "#24292f",
-        "editor.lineHighlightBackground": isDarkMode ? "#303030" : "#f8fafc",
-        "editorLineNumber.foreground": isDarkMode ? "#737373" : "#e0e0e0",
-        "editor.selectionBackground": isDarkMode ? "#404040" : "#e0e0e0",
-        "editor.inactiveSelectionBackground": isDarkMode ? "#303030" : "#f5f5f5",
+        "editor.background": "#262626",
+        "editor.foreground": "#e5e5e5",
+        "editorCursor.foreground": "#e5e5e5",
+        "editor.lineHighlightBackground": "#303030",
+        "editorLineNumber.foreground": "#737373",
+        "editor.selectionBackground": "#404040",
+        "editor.inactiveSelectionBackground": "#303030",
       },
-    });
+    };
+
+    const lightTheme = {
+      base: "vs",
+      inherit: true,
+      rules: [],
+      colors: {
+        "editor.background": "#f8fafc",
+        "editor.foreground": "#24292f",
+        "editorCursor.foreground": "#24292f",
+        "editor.lineHighlightBackground": "#f8fafc",
+        "editorLineNumber.foreground": "#e0e0e0",
+        "editor.selectionBackground": "#e0e0e0",
+        "editor.inactiveSelectionBackground": "#f5f5f5",
+      },
+    };
+
+    monaco.editor.defineTheme("codeblock-dark", darkTheme);
+    monaco.editor.defineTheme("codeblock-light", lightTheme);
   }
 
   function handleEditorDidMount() {

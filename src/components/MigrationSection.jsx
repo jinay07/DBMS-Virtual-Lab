@@ -14,18 +14,33 @@ export default function MigrationSection() {
       : '-- Migrations will appear here as you chat with AI';
 
   function handleEditorWillMount(monaco) {
-    monaco.editor.defineTheme(isDarkMode ? "cursor-dark" : "cursor-light", {
-      base: isDarkMode ? "vs-dark" : "vs",
+    monaco.editor.defineTheme("cursor-dark", {
+      base: "vs-dark",
       inherit: true,
       rules: [],
       colors: {
-        "editor.background": isDarkMode ? "#262626" : "#f8f8f8",
-        "editor.foreground": isDarkMode ? "#e5e5e5" : "#0a0a0a",
-        "editorCursor.foreground": isDarkMode ? "#f5f5f5" : "#000000",
-        "editor.lineHighlightBackground": isDarkMode ? "#303030" : "#f0f0f0",
-        "editorLineNumber.foreground": isDarkMode ? "#737373" : "#999999",
-        "editor.selectionBackground": isDarkMode ? "#404040" : "#e0e0e0",
-        "editor.inactiveSelectionBackground": isDarkMode ? "#303030" : "#f5f5f5",
+        "editor.background": "#262626",
+        "editor.foreground": "#e5e5e5",
+        "editorCursor.foreground": "#f5f5f5",
+        "editor.lineHighlightBackground": "#303030",
+        "editorLineNumber.foreground": "#737373",
+        "editor.selectionBackground": "#404040",
+        "editor.inactiveSelectionBackground": "#303030",
+      },
+    });
+
+    monaco.editor.defineTheme("cursor-light", {
+      base: "vs",
+      inherit: true,
+      rules: [],
+      colors: {
+        "editor.background": "#f8f8f8",
+        "editor.foreground": "#0a0a0a",
+        "editorCursor.foreground": "#000000",
+        "editor.lineHighlightBackground": "#f0f0f0",
+        "editorLineNumber.foreground": "#999999",
+        "editor.selectionBackground": "#e0e0e0",
+        "editor.inactiveSelectionBackground": "#f5f5f5",
       },
     });
   }
