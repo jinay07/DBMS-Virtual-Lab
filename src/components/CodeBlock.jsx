@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import Editor from '@monaco-editor/react';
 import '../styles/CodeBlock.css';
 import { useTheme } from '../context/ThemeContext';
+import { defineMonacoThemes } from '../utils/monacoThemes';
 
 const CodeBlock = ({ language, children, status, error, onFix }) => {
   const [isCollapsed, setIsCollapsed] = useState(false);
@@ -25,38 +26,7 @@ const CodeBlock = ({ language, children, status, error, onFix }) => {
   };
 
   function handleEditorWillMount(monaco) {
-    const darkTheme = {
-      base: "vs-dark",
-      inherit: true,
-      rules: [],
-      colors: {
-        "editor.background": "#262626",
-        "editor.foreground": "#e5e5e5",
-        "editorCursor.foreground": "#e5e5e5",
-        "editor.lineHighlightBackground": "#303030",
-        "editorLineNumber.foreground": "#737373",
-        "editor.selectionBackground": "#404040",
-        "editor.inactiveSelectionBackground": "#303030",
-      },
-    };
-
-    const lightTheme = {
-      base: "vs",
-      inherit: true,
-      rules: [],
-      colors: {
-        "editor.background": "#f8fafc",
-        "editor.foreground": "#24292f",
-        "editorCursor.foreground": "#24292f",
-        "editor.lineHighlightBackground": "#f8fafc",
-        "editorLineNumber.foreground": "#e0e0e0",
-        "editor.selectionBackground": "#e0e0e0",
-        "editor.inactiveSelectionBackground": "#f5f5f5",
-      },
-    };
-
-    monaco.editor.defineTheme("codeblock-dark", darkTheme);
-    monaco.editor.defineTheme("codeblock-light", lightTheme);
+    defineMonacoThemes(monaco);
   }
 
   function handleEditorDidMount() {
@@ -170,7 +140,7 @@ const CodeBlock = ({ language, children, status, error, onFix }) => {
             height="100%"
             defaultLanguage={language || 'sql'}
             value={children}
-            theme={isDarkMode ? "codeblock-dark" : "codeblock-light"}
+            theme={isDarkMode ? "dbms-chat-dark" : "dbms-chat-light"}
             beforeMount={handleEditorWillMount}
             onMount={handleEditorDidMount}
             options={{

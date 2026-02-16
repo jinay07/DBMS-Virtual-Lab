@@ -29,7 +29,7 @@
   padding-bottom: 56px;
 
   /* grid variables (can be overridden inline from JSX) */
-  --grid-dot-opacity: 0.08;
+  --grid-dot-opacity: 0.12;
   --dot-color: 0, 0, 0;
   /* black */
   --dot-diameter: 1px;
@@ -49,6 +49,10 @@
   -webkit-backface-visibility: hidden;
   backface-visibility: hidden;
   transform: translateZ(0);
+}
+
+.diagram-section.has-tables {
+  --grid-dot-opacity: 0.15;
 }
 
 .diagram-section:active {
