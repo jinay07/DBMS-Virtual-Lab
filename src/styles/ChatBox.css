@@ -16,14 +16,14 @@
 
 .chatbox-header {
   width: 87%;
-  max-width: 750px;
+  max-width: 800px;
   text-align: left;
   margin-bottom: 12px;
   position: absolute;
   left: 50%;
   transform: translateX(-50%);
   z-index: 10;
-  padding: 0;
+  padding: 0 16px;
   box-sizing: border-box;
 }
 
@@ -45,13 +45,15 @@
   flex-wrap: nowrap;
   gap: 8px;
   width: 87%;
-  max-width: 750px;
+  max-width: 800px;
   justify-content: flex-start;
   position: absolute;
   left: 50%;
   margin-bottom: 30px;
   transform: translateX(-50%);
   z-index: 10;
+  padding: 0 16px;
+  box-sizing: border-box;
 }
 
 .option-btn {
@@ -74,7 +76,7 @@
 
 .gemini-status {
   width: 87%;
-  max-width: 750px;
+  max-width: 800px;
   position: absolute;
   left: 50%;
   transform: translateX(-50%);
@@ -82,6 +84,8 @@
   z-index: 10;
   display: flex;
   justify-content: center;
+  padding: 0 16px;
+  box-sizing: border-box;
 
 
   /* expose position for stacking */
@@ -90,8 +94,9 @@
 
 .chat-messages {
   width: 87%;
-  max-width: 750px;
-  padding: 0 0 72px 0;
+  max-width: 800px;
+  padding: 0 0 72px 4px;
+  /* Added 4px left padding to shift messages right */
   display: flex;
   flex-direction: column;
   scroll-behavior: smooth;
@@ -191,7 +196,7 @@
 
 /* User messages - compact pill style */
 .user-message .message-bubble {
-  background-color: #e4e4e4;
+  background-color: #f7f7f7;
   color: #0a0a0a;
   border: none;
   text-align: left;
@@ -209,15 +214,35 @@
   padding: 0;
   width: 100%;
   max-width: 100%;
-  display: block;
+  display: flex;
+  flex-direction: column;
   font-size: 15px;
   line-height: 1.8;
 }
 
-.ai-message .message-bubble ul {
+/* Align text parts with input box padding (16px) */
+.ai-message .message-bubble>div:not(.code-block-container),
+.ai-message .message-bubble>ul,
+.ai-message .message-bubble>ol,
+.ai-message .message-bubble>p {
+  padding-left: 16px;
+  padding-right: 16px;
+  box-sizing: border-box;
+}
+
+.ai-message .message-bubble ul,
+.ai-message .message-bubble ol {
   margin-top: 12px;
   margin-bottom: 12px;
-  padding-left: 24px;
+  padding-left: 40px;
+  /* 16px base + 24px list indentation */
+}
+
+/* Ensure code blocks span full width to align borders with input box */
+.ai-message .message-bubble>.code-block-container {
+  margin-left: 0;
+  margin-right: 0;
+  width: 100%;
 }
 
 .ai-message .message-bubble li {
@@ -235,7 +260,7 @@
 
 /* Typing indicator */
 .typing-indicator {
-  padding: 0;
+  padding: 0 16px;
   color: #4d4d4d;
   font-style: normal;
   align-self: flex-start;
@@ -303,7 +328,7 @@
   box-shadow: none;
   transition: all 0.3s ease;
   width: 87%;
-  max-width: 750px;
+  max-width: 800px;
   min-height: 68px;
   z-index: 10;
   position: absolute;

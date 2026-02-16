@@ -78,7 +78,22 @@ export default function DiagramSection() {
 
   /* ---------------- BEST TABLE POSITIONING ---------------- */
   useEffect(() => {
-    if (!hasTables) return;
+    // Detect context switch (different database loaded from history)
+    const isContextSwitch = currentHistoryId !== prevHistoryIdRef.current;
+    if (isContextSwitch) {
+      hasInteractedRef.current = false; // Reset interaction state to allow auto-centering
+      prevHistoryIdRef.current = currentHistoryId;
+    }
+
+    if (!hasTables) {
+      setTablePositions({});
+      // If no tables, reset zoom/pan if user hasn't interacted or if it's a context switch
+      if (!hasInteractedRef.current || isContextSwitch) {
+        setZoom(1);
+        setPan({ x: 0, y: 0 });
+      }
+      return;
+    }
 
     const tables = schema.tables;
     const rels = schema.relationships || [];
@@ -204,13 +219,6 @@ export default function DiagramSection() {
     // Track structural changes (tables added/removed)
     const currentTableNames = tables.map(t => t.name).sort();
     const prevTableNames = prevTableNamesRef.current;
-
-    // Detect context switch (different database loaded from history)
-    const isContextSwitch = currentHistoryId !== prevHistoryIdRef.current;
-    if (isContextSwitch) {
-      hasInteractedRef.current = false; // Reset interaction state to allow auto-centering
-      prevHistoryIdRef.current = currentHistoryId;
-    }
 
     // Simple array comparison
     const isStructuralChange = isContextSwitch ||
@@ -678,12 +686,12 @@ export default function DiagramSection() {
     <div
       key={currentHistoryId || 'new-diagram'}
       ref={containerRef}
-      className="diagram-section"
+      className={`diagram-section ${hasTables ? 'has-tables' : ''}`}
       style={{
         '--pan-x': `${pan.x}px`,
         '--pan-y': `${pan.y}px`,
-        '--grid-step': `${30 * zoom}px`,
-        '--dot-diameter': `${1.5 * zoom}px`,
+        '--grid-step': `${(hasTables ? 40 : 30) * zoom}px`,
+        '--dot-diameter': `${(hasTables ? 2 : 1.5) * zoom}px`,
       }}
       onPointerDown={onContainerDown}
       onWheel={onWheel}
