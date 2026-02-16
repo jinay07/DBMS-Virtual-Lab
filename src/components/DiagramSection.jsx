@@ -678,12 +678,12 @@ export default function DiagramSection() {
     <div
       key={currentHistoryId || 'new-diagram'}
       ref={containerRef}
-      className="diagram-section"
+      className={`diagram-section ${hasTables ? 'has-tables' : ''}`}
       style={{
         '--pan-x': `${pan.x}px`,
         '--pan-y': `${pan.y}px`,
-        '--grid-step': `${30 * zoom}px`,
-        '--dot-diameter': `${1.5 * zoom}px`,
+        '--grid-step': hasTables ? '25px' : '30px',
+        '--dot-diameter': hasTables ? '1.3px' : '1.5px',
       }}
       onPointerDown={onContainerDown}
       onWheel={onWheel}
