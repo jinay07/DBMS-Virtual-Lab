@@ -17,10 +17,10 @@ export const useAuth = () => useContext(AuthContext);
 export const AuthProvider = ({ children }) => {
     const [user, setUser] = useState(null);
     const [loading, setLoading] = useState(true);
-    const [notification, setNotification] = useState(null); // { message, type: 'success' | 'error' }
+    const [notification, setNotification] = useState(null); // { message, type: 'success' | 'error', isLightOnly: boolean }
 
-    const showNotification = React.useCallback((message, type = 'success') => {
-        setNotification({ message, type });
+    const showNotification = React.useCallback((message, type = 'success', isLightOnly = false) => {
+        setNotification({ message, type, isLightOnly });
         setTimeout(() => setNotification(null), 3000);
     }, []);
 
@@ -96,17 +96,18 @@ export const AuthProvider = ({ children }) => {
         await setPersistence(auth, rememberMe ? browserLocalPersistence : browserSessionPersistence);
 
         // Check if user exists in our Firestore users collection
-        // This satisfies the requirement: "if user has not created an account first they should sign up"
-        // Note: For email/password, auth might exist but we check Firestore to be sure.
-        // Actually, for Email/Password, they can't have an auth account without signing up.
-
         return await signInWithEmailAndPassword(auth, email, password);
     };
 
     const logout = async () => {
         clearUserContext(); // Clear API key encryption context
         await signOut(auth);
-        showNotification('Logged Out Successfully');
+
+        // Reset theme to light mode on logout
+        document.documentElement.setAttribute('data-theme', 'light');
+        localStorage.setItem('theme', 'light');
+
+        showNotification('Logged Out Successfully', 'success', true);
     };
 
     const loginWithGoogle = async () => {
@@ -173,11 +174,13 @@ export const AuthProvider = ({ children }) => {
     return (
         <AuthContext.Provider value={value}>
             {children}
-            {notification && notification.type === 'success' && (
-                <div className={`global-notification ${notification.type}`}>
+            {notification && (
+                <div className={`global-notification ${notification.type} ${notification.isLightOnly ? 'always-light' : ''}`}>
                     {notification.message}
                 </div>
             )}
         </AuthContext.Provider>
     );
 };
+
+export default AuthProvider;
