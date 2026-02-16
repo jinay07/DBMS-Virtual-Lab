@@ -287,3 +287,18 @@ nav {
   color: #ffffff !important;
   box-shadow: 0 4px 12px rgba(165, 12, 34, 0.2);
 }
+
+/* Force Light Mode for Notifications */
+[data-theme="dark"] .global-notification.always-light {
+  background: white;
+  color: #2c3e50;
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.15), 0 0 0 1px rgba(0, 0, 0, 0.05);
+}
+
+[data-theme="dark"] .global-notification.always-light.success {
+  border-left-color: #27ae60;
+}
+
+[data-theme="dark"] .global-notification.always-light.error {
+  border-left-color: #e74c3c;
+}

@@ -221,16 +221,16 @@ const ChatBox = () => {
         aiResponse = "```sql\nCREATE DATABASE library_db;\nUSE library_db;\nCREATE TABLE Authors (\n    author_id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,\n    first_name VARCHAR(100) NOT NULL,\n    last_name VARCHAR(100) NOT NULL,\n    nationality VARCHAR(100),\n    birth_date DATE\n);\nCREATE TABLE Publishers (\n    publisher_id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,\n    publisher_name VARCHAR(255) NOT NULL UNIQUE,\n    address VARCHAR(255),\n    phone_number VARCHAR(50) UNIQUE\n);\nCREATE TABLE Books (\n    book_id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,\n    title VARCHAR(255) NOT NULL,\n    isbn VARCHAR(13) NOT NULL UNIQUE,\n    publication_year INT UNSIGNED,\n    genre VARCHAR(100),\n    publisher_id INT UNSIGNED NOT NULL,\n    author_id INT UNSIGNED NOT NULL,\n    CONSTRAINT fk_publisher\n    FOREIGN KEY (publisher_id) REFERENCES Publishers(publisher_id),\n    CONSTRAINT fk_author\n    FOREIGN KEY (author_id) REFERENCES Authors(author_id)\n);\n```"
       } else {
         // Call backend proxy instead of Gemini directly
-        const backendUrl = process.env.REACT_APP_API_URL || 'http://localhost:5000';
+        const backendUrl = import.meta.env.VITE_API_URL || 'http://localhost:5000';
         try {
           const response = await fetch(`${backendUrl}/api/gemini`, {
             method: 'POST',
             headers: {
               'Content-Type': 'application/json',
             },
-            body: JSON.stringify({ 
+            body: JSON.stringify({
               prompt: apiMessage,
-              apiKey: apiKey 
+              apiKey: apiKey
             }),
           });
           if (!response.ok) {
@@ -610,7 +610,7 @@ const ChatBox = () => {
             content = `<span class="msg-label">${capitalizedLabel}:</span> <span class="msg-details">${details}</span>`;
           }
         }
-  
+
         listItems.push(<li key={`li-${idx}`} dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(content) }} />);
       } else {
         if (inList) {
@@ -622,7 +622,7 @@ const ChatBox = () => {
         if (trimmed) {
           const hasHTML = /(<strong>|<em>|<code>|<span)/.test(trimmed);
           rendered.push(
-            hasHTML 
+            hasHTML
               ? <div key={`text-${idx}`} dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(trimmed) }} />
               : <div key={`text-${idx}`}>{trimmed}</div>
           );

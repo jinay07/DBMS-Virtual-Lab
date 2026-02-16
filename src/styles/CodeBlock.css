@@ -1,12 +1,14 @@
 .code-block-container {
   margin: 16px 0;
-  border-radius: 8px;
-  border: 1px solid #d0d7de;
+  border-radius: 7px;
+  border: none;
   overflow: hidden;
-  background-color: #f6f8fa;
+  background-color: transparent;
   font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace;
   display: flex;
   flex-direction: column;
+  padding: 0 4px 0 10px;
+  box-sizing: border-box;
 }
 
 /* Header */
@@ -14,9 +16,11 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 8px 12px;
-  background-color: #eef1f4;
-  border-bottom: 1px solid #d0d7de;
+  padding: 8px 16px;
+  background-color: #f7f7f7;
+  border: 0.1px solid #e8e8e8;
+  border-bottom: 1px solid #e8e8e8;
+  border-radius: 7px 7px 0 0;
   font-size: 12px;
   flex-shrink: 0;
 }
@@ -91,6 +95,9 @@
   overflow-x: hidden;
   overflow-y: hidden;
   transition: height 0.3s ease;
+  border: 0.1px solid #e8e8e8;
+  border-top: none;
+  border-radius: 0 0 7px 7px;
 }
 
 .code-block-container.collapsed {
@@ -98,7 +105,8 @@
 }
 
 .code-block-container.collapsed .code-block-header {
-  border-bottom-color: transparent;
+  border-radius: 7px;
+  border-bottom: 0.1px solid #e8e8e8;
 }
 
 .code-block-editor.collapsed {
@@ -111,13 +119,17 @@
    DARK MODE STYLES - VARIED SHADES
    ============================================ */
 [data-theme="dark"] .code-block-container {
-  border-color: #404040;
-  background-color: #262626;
+  padding: 0 4px 0 10px;
+  background-color: transparent;
 }
 
 [data-theme="dark"] .code-block-header {
   background-color: #303030;
-  border-bottom-color: #404040;
+  border-color: #404040;
+}
+
+[data-theme="dark"] .code-block-editor {
+  border-color: #404040;
 }
 
 [data-theme="dark"] .code-block-container.collapsed {
@@ -125,7 +137,8 @@
 }
 
 [data-theme="dark"] .code-block-container.collapsed .code-block-header {
-  border-bottom-color: transparent;
+  border-radius: 7px;
+  border-bottom: 1px solid #404040;
 }
 
 [data-theme="dark"] .collapse-btn {

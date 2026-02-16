@@ -274,7 +274,7 @@ const Home = () => {
       </section>
 
       <section className="team-section" id="team">
-        <h2 className="section-title" style={{ color: '#A50C22' }}>Meet Our Team</h2>
+        <h2 className="section-title" style={{ color: '#A50C22' }}>Meet Our Developers</h2>
         <div className="team-grid">
           <div className="team-card">
             <div className="team-image-wrapper">

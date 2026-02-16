@@ -121,10 +121,10 @@ const Login = () => {
             try {
                 if (isLogin) {
                     await login(formData.email, formData.password, rememberMe);
-                    showNotification('Logged in successfully!');
+                    showNotification('Logged in successfully!', 'success', true);
                 } else {
                     await signup(formData.email, formData.password, formData.name);
-                    showNotification('Account created successfully!');
+                    showNotification('Account created successfully!', 'success', true);
                 }
                 navigate('/');
             } catch (error) {
@@ -165,7 +165,7 @@ const Login = () => {
         setIsSubmitting(true);
         try {
             await loginWithGoogle();
-            showNotification('Google authentication successful!');
+            showNotification('Google authentication successful!', 'success', true);
             navigate('/');
         } catch (error) {
             setErrors(prev => ({ ...prev, auth: error.message }));
@@ -205,7 +205,7 @@ const Login = () => {
         setIsSubmitting(true);
         try {
             await resetPassword(formData.email);
-            showNotification('Password reset email sent! Check your inbox.');
+            showNotification('Password reset email sent! Check your inbox.', 'success', true);
             setErrors(prev => ({ ...prev, auth: '' }));
         } catch (error) {
             let message = 'Failed to send reset email.';
@@ -218,13 +218,12 @@ const Login = () => {
 
     return (
         <div className="auth-body">
-            {/* Gradient Orbs */}
             <div className="gradient-orb orb-1"></div>
             <div className="gradient-orb orb-2"></div>
             <div className="gradient-orb orb-3"></div>
 
             {/* Header */}
-            <header>
+            <header className="always-light">
                 <nav>
                     <div className="logo">
                         <Link to="/">
@@ -417,9 +416,6 @@ const Login = () => {
                                 {touched.password && errors.password && (
                                     <span className="error-message">{errors.password}</span>
                                 )}
-                                {!errors.password && touched.password && formData.password && (
-                                    <span className="success-message">Password meets all requirements ✓</span>
-                                )}
                             </div>
 
                             {/* Remember Me & Forgot Password - Login Only */}
@@ -487,6 +483,5 @@ const Login = () => {
         </div>
     );
 };
-
 
 export default Login;
