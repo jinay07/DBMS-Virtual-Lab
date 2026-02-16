@@ -127,7 +127,7 @@ const CodeBlock = ({ language, children, status, error, onFix }) => {
           overflow: 'hidden',
           transition: 'height 0.3s ease, opacity 0.2s ease',
           opacity: isCollapsed ? 0 : 1,
-          backgroundColor: isDarkMode ? '#262626' : '#f8fafc'
+          backgroundColor: isDarkMode ? '#1a1a1a' : '#f8fafc'
         }}
       >
         <div style={{

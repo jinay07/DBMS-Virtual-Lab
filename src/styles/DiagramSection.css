@@ -43,7 +43,7 @@
       rgba(var(--dot-color), var(--grid-dot-opacity)) calc(var(--dot-diameter) / 2),
       transparent calc((var(--dot-diameter) / 2) + 0.5px));
   background-size: var(--grid-step) var(--grid-step);
-  background-position: calc(var(--pan-x) + 10px) calc(var(--pan-y) + 10px);
+  background-position: var(--pan-x) var(--pan-y);
   background-repeat: repeat;
 
   -webkit-backface-visibility: hidden;

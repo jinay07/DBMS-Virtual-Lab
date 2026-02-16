@@ -33,7 +33,7 @@ export const monacoThemes = {
             inherit: true,
             rules: [],
             colors: {
-                "editor.background": "#262626",
+                "editor.background": "#1a1a1a",
                 "editor.foreground": "#e5e5e5",
                 "editorCursor.foreground": "#e5e5e5",
                 "editor.lineHighlightBackground": "#303030",
