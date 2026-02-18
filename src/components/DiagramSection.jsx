@@ -64,6 +64,7 @@ export default function DiagramSection() {
   const columnMenuRef = useRef(null);
 
   const [isFinalizing, setIsFinalizing] = useState(false);
+  const [editingColumn, setEditingColumn] = useState(null); // { tableName, columnName, value }
 
   useEffect(() => {
     const update = () => {
@@ -331,6 +332,7 @@ export default function DiagramSection() {
   const onContainerDown = (e) => {
     if (draggingBox) return;
     setColumnMenu(null);
+    setEditingColumn(null);
     if (e.target.closest('.welcome-box')) return;
     if (e.target.closest('.table-card')) return;
     e.preventDefault();
@@ -350,6 +352,7 @@ export default function DiagramSection() {
   /* ---------------- TABLE DRAG ---------------- */
   const onTableDown = (e, name) => {
     setColumnMenu(null);
+    setEditingColumn(null);
     e.stopPropagation();
 
     hasInteractedRef.current = true; // Mark interaction
@@ -604,10 +607,9 @@ export default function DiagramSection() {
 
     switch (actionId) {
       case 'rename':
-        // For rename, just populate the input and let user provide the new name
-        prompt = `Rename the column "${columnName}" in the table "${tableName}" to: `;
-        autoSend = false;
-        break;
+        setEditingColumn({ tableName, columnName, value: columnName });
+        setColumnMenu(null);
+        return; // Exit early, don't send prompt yet
 
       case 'nullable':
         // Toggle nullable/non-nullable
@@ -760,6 +762,7 @@ export default function DiagramSection() {
                       onPointerDown={(e) => {
                         e.stopPropagation();
                         e.preventDefault();
+                        if (editingColumn) setEditingColumn(null);
                         const rowRect = e.currentTarget.getBoundingClientRect();
                         const containerRect = containerRef.current.getBoundingClientRect();
                         const GAP = 8;
@@ -821,7 +824,47 @@ export default function DiagramSection() {
                       }}
                     >
                       <span className="column-constraints">{getIcons(c)}</span>
-                      <span className="column-name">{c.name}</span>
+                      {editingColumn &&
+                        editingColumn.tableName === t.name &&
+                        editingColumn.columnName === c.name ? (
+                        <input
+                          autoFocus
+                          className="column-rename-input"
+                          value={editingColumn.value}
+                          onClick={(e) => e.stopPropagation()}
+                          onPointerDown={(e) => e.stopPropagation()}
+                          onChange={(e) => {
+                            const val = e.target.value;
+                            // SQL Identifier validation: start with letter/underscore, then alphanumeric/underscore
+                            // Also enforce max length of 64
+                            if (val.length <= 64 && (val === '' || /^[a-zA-Z_][a-zA-Z0-9_]*$/.test(val))) {
+                              setEditingColumn({ ...editingColumn, value: val });
+                            }
+                          }}
+                          onKeyDown={async (e) => {
+                            if (e.key === 'Enter') {
+                              const newVal = editingColumn.value.trim();
+                              if (newVal && newVal !== c.name) {
+                                try {
+                                  await sendInstructionFromDiagram({
+                                    text: `Rename the column "${c.name}" in the table "${t.name}" to "${newVal}"`,
+                                    autoSend: true
+                                  });
+                                } catch (err) {
+                                  console.error('Rename failed:', err);
+                                }
+                              }
+                              setEditingColumn(null);
+                            } else if (e.key === 'Escape') {
+                              setEditingColumn(null);
+                            }
+                          }}
+                          onBlur={() => setEditingColumn(null)}
+                          onFocus={(e) => e.target.select()}
+                        />
+                      ) : (
+                        <span className="column-name">{c.name}</span>
+                      )}
                       <span className="column-type" title={c.type}>
                         {c.type.length > 15 ? c.type.substring(0, 15) + '...' : c.type}
                       </span>
