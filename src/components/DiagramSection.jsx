@@ -143,25 +143,12 @@ export default function DiagramSection() {
       });
     }
 
-    /* ---------- group by layer ---------- */
-    const columns = {};
-    tables.forEach(t => {
-      const d = depth[t.name];
-      if (!columns[d]) columns[d] = [];
-      columns[d].push(t);
-    });
-
     /* ---------- measure widths ---------- */
-    const AVG_CHAR = 8.2;
-    const ICON_COL = 24;
-    const PAD = 32;
-
     const widths = {};
     tables.forEach(t => {
       let maxRowWidth = 0;
 
       // Header width
-      // Pad(12) + Icon(16) + Gap(8) + Name(bold 16px ~9.5/char) + Pad(12)
       const headerWidth = 48 + (t.name.length * 9.5);
 
       t.columns?.forEach(c => {
@@ -170,19 +157,15 @@ export default function DiagramSection() {
         if (c.pk) iconCount++;
         if (c.identity) iconCount++;
         if (c.unique) iconCount++;
-        if (!c.pk && !c.identity) iconCount++; // always has at least one icon (pk/identity OR nullable status)
+        if (!c.pk && !c.identity) iconCount++;
 
-        // Constraints width: icons(14px) + gaps(5px)
+        // Constraints width
         const constraintsWidth = iconCount > 0
           ? (iconCount * 14) + ((iconCount - 1) * 5)
           : 0;
 
-        // Truncate type for width calculation (matches display)
         const displayType = c.type.length > 15 ? c.type.substring(0, 15) + '...' : c.type;
 
-        // Content width components
-        // PadLeft(12) + Constraints + Gap(10) + Name(15px ~8.5/char) + Gap(10) + Type(12px ~7/char) + PadRight(12)
-        // Base padding/gaps = 12 + 10 + 10 + 12 = 44
         const rowWidth =
           44 +
           constraintsWidth +
@@ -197,22 +180,42 @@ export default function DiagramSection() {
 
     const columnWidth = Math.max(...Object.values(widths));
 
-    /* ---------- compute column heights ---------- */
-    const columnHeights = {};
-    Object.keys(columns).forEach(layer => {
-      let h = 0;
-      columns[layer].forEach(t => {
-        const th = HEADER + (t.columns?.length || 0) * ROW + 12;
-        h += th + GAP_Y;
-      });
-      columnHeights[layer] = h;
+    /* ---------- group into COLUMNS (MAX 3 PER COLUMN, SEPARATE DEPTHS) ---------- */
+    // Higher depth = Child = Left
+    // Lower depth = Parent = Right
+    const levels = {};
+    tables.forEach(t => {
+      const d = depth[t.name];
+      if (!levels[d]) levels[d] = [];
+      levels[d].push(t);
     });
 
-    const maxColumnHeight = Math.max(...Object.values(columnHeights));
+    const colGroups = [];
+    const sortedDepths = Object.keys(levels)
+      .map(Number)
+      .sort((a, b) => b - a); // Highest depth (child) first for Left-to-Right layout
 
-    /* ---------- position tables (VERTICALLY CENTERED PER COLUMN) ---------- */
+    sortedDepths.forEach(d => {
+      const levelTables = levels[d].sort((a, b) => a.name.localeCompare(b.name));
+      for (let i = 0; i < levelTables.length; i += 3) {
+        colGroups.push(levelTables.slice(i, i + 3));
+      }
+    });
+
+    /* ---------- measure total dimensions ---------- */
+    const colHeights = colGroups.map(col => {
+      let h = 0;
+      col.forEach(t => {
+        h += HEADER + (t.columns?.length || 0) * ROW + 12 + GAP_Y;
+      });
+      return h - GAP_Y;
+    });
+
+    const maxGridHeight = Math.max(...colHeights, 600);
+    const gridTotalWidth = colGroups.length * columnWidth + (colGroups.length - 1) * GAP_X;
+
+    /* ---------- position tables (COLUMN LAYOUT) ---------- */
     const next = {};
-    let maxX = 0;
 
     // Track how many tables matched existing positions
     let matchedCount = 0;
@@ -229,44 +232,35 @@ export default function DiagramSection() {
     // Update ref
     prevTableNamesRef.current = currentTableNames;
 
-    Object.keys(columns)
-      .map(Number)
-      .sort((a, b) => a - b)
-      .forEach(layer => {
-        const col = columns[layer];
-        const colHeight = columnHeights[layer];
-        let y = (maxColumnHeight - colHeight) / 2;
+    colGroups.forEach((col, colIndex) => {
+      const x = START_X + colIndex * (columnWidth + GAP_X);
+      const colH = colHeights[colIndex];
+      let y = (maxGridHeight - colH) / 2; // Center stack vertically
 
-        const x = START_X + layer * (columnWidth + GAP_X);
+      col.forEach(t => {
+        const height = HEADER + (t.columns?.length || 0) * ROW + 12;
+        const xOffset = (columnWidth - widths[t.name]) / 2; // Center inside column width
 
-        col.forEach(t => {
-          const height = HEADER + (t.columns?.length || 0) * ROW + 12;
+        // Preserve existing position ONLY if NO structural change
+        let existingPos = null;
+        if (!isStructuralChange) {
+          existingPos = tablePositions[t.name];
+        }
 
-          // Center the table horizontally within the column lane
-          const xOffset = (columnWidth - (widths[t.name] || 250)) / 2;
+        if (existingPos) {
+          matchedCount++;
+        }
 
-          // Preserve existing position ONLY if NO structural change
-          let existingPos = null;
-          if (!isStructuralChange) {
-            existingPos = tablePositions[t.name];
-          }
+        next[t.name] = {
+          x: existingPos ? existingPos.x : x + xOffset,
+          y: existingPos ? existingPos.y : y,
+          width: widths[t.name],
+          height
+        };
 
-          if (existingPos) {
-            matchedCount++;
-          }
-
-          next[t.name] = {
-            x: existingPos ? existingPos.x : x + xOffset,
-            y: existingPos ? existingPos.y : y,
-            width: widths[t.name],
-            height
-          };
-
-          y += height + GAP_Y;
-        });
-
-        maxX = Math.max(maxX, x);
+        y += height + GAP_Y;
       });
+    });
 
     setTablePositions(next);
 
@@ -464,12 +458,15 @@ export default function DiagramSection() {
     const ay = a.y + 44 + fi * 38 + 20;
     const by = b.y + 44 + ti * 38 + 20;
 
-    const ax = a.x + a.width;
-    const bx = b.x;
+    // Use the closest sides based on relative X position
+    const ax = a.x < b.x ? a.x + a.width : a.x;
+    const bx = a.x < b.x ? b.x : b.x + b.width;
 
     const d = Math.max(40, Math.abs(bx - ax) * 0.5);
+    const cp1x = a.x < b.x ? ax + d : ax - d;
+    const cp2x = a.x < b.x ? bx - d : bx + d;
 
-    return `M ${ax} ${ay} C ${ax + d} ${ay}, ${bx - d} ${by}, ${bx} ${by}`;
+    return `M ${ax} ${ay} C ${cp1x} ${ay}, ${cp2x} ${by}, ${bx} ${by}`;
   };
 
   /* ---------------- FOR WELCOME SCHEMA ---------------- */
