@@ -178,11 +178,10 @@ export default function DiagramSection() {
       widths[t.name] = Math.max(headerWidth, maxRowWidth, 250);
     });
 
-    const columnWidth = Math.max(...Object.values(widths));
+    /* ---------- group into COLUMNS (DYNAMIC CAPACITY, SEPARATE DEPTHS) ---------- */
+    // Dynamic tables per column to balance V/H span
+    const maxInCol = Math.max(3, Math.ceil(Math.sqrt(tables.length)));
 
-    /* ---------- group into COLUMNS (MAX 3 PER COLUMN, SEPARATE DEPTHS) ---------- */
-    // Higher depth = Child = Left
-    // Lower depth = Parent = Right
     const levels = {};
     tables.forEach(t => {
       const d = depth[t.name];
@@ -193,28 +192,46 @@ export default function DiagramSection() {
     const colGroups = [];
     const sortedDepths = Object.keys(levels)
       .map(Number)
-      .sort((a, b) => b - a); // Highest depth (child) first for Left-to-Right layout
+      .sort((a, b) => a - b); // Lowest depth (child) first -> Left to Right
 
     sortedDepths.forEach(d => {
       const levelTables = levels[d].sort((a, b) => a.name.localeCompare(b.name));
-      for (let i = 0; i < levelTables.length; i += 3) {
-        colGroups.push(levelTables.slice(i, i + 3));
+      // Split this level into multiple columns if it exceeds maxInCol
+      for (let i = 0; i < levelTables.length; i += maxInCol) {
+        colGroups.push(levelTables.slice(i, i + maxInCol));
       }
     });
 
-    /* ---------- measure total dimensions ---------- */
-    const colHeights = colGroups.map(col => {
-      let h = 0;
-      col.forEach(t => {
-        h += HEADER + (t.columns?.length || 0) * ROW + 12 + GAP_Y;
-      });
-      return h - GAP_Y;
+    /* ---------- measure total dimensions (REFINED GAPS & WIDTHS) ---------- */
+    const MIN_GAP_X = 140; // Enforce generous spacing
+    const MIN_GAP_Y = 80;
+    const FOOTER_H = 45;
+
+    // Calculate width of each specific column group
+    const colXWidths = colGroups.map(col => {
+      return Math.max(...col.map(t => widths[t.name]), 250);
     });
 
-    const maxGridHeight = Math.max(...colHeights, 600);
-    const gridTotalWidth = colGroups.length * columnWidth + (colGroups.length - 1) * GAP_X;
+    const totalColsWidth = colXWidths.reduce((sum, w) => sum + w, 0);
 
-    /* ---------- position tables (COLUMN LAYOUT) ---------- */
+    // Fill the container width if it fits, else allow scrolling with MIN_GAP_X
+    const gapX = Math.max(
+      MIN_GAP_X,
+      (size.width - totalColsWidth) / (colGroups.length + 1)
+    );
+
+    const usableWidth = totalColsWidth + (colGroups.length + 1) * gapX;
+
+    let maxContentHeight = 0;
+    colGroups.forEach(col => {
+      let h = 0;
+      col.forEach(t => h += (HEADER + (t.columns?.length || 0) * ROW + 12));
+      maxContentHeight = Math.max(maxContentHeight, h);
+    });
+
+    const usableHeight = Math.max(size.height - FOOTER_H, maxContentHeight + (maxInCol + 1) * MIN_GAP_Y);
+
+    /* ---------- position tables (BALANCED COLUMN LAYOUT) ---------- */
     const next = {};
 
     // Track how many tables matched existing positions
@@ -232,14 +249,23 @@ export default function DiagramSection() {
     // Update ref
     prevTableNamesRef.current = currentTableNames;
 
+    let currentX = gapX;
     colGroups.forEach((col, colIndex) => {
-      const x = START_X + colIndex * (columnWidth + GAP_X);
-      const colH = colHeights[colIndex];
-      let y = (maxGridHeight - colH) / 2; // Center stack vertically
+      const colWidth = colXWidths[colIndex];
+
+      // Total height of tables in this column alone
+      let colTh = 0;
+      col.forEach(t => {
+        colTh += HEADER + (t.columns?.length || 0) * ROW + 12;
+      });
+
+      // Dynamic vertical gap for this column (space-evenly style)
+      const gapY = (usableHeight - colTh) / (col.length + 1);
+      let currentY = gapY;
 
       col.forEach(t => {
         const height = HEADER + (t.columns?.length || 0) * ROW + 12;
-        const xOffset = (columnWidth - widths[t.name]) / 2; // Center inside column width
+        const xOffset = (colWidth - widths[t.name]) / 2;
 
         // Preserve existing position ONLY if NO structural change
         let existingPos = null;
@@ -252,14 +278,16 @@ export default function DiagramSection() {
         }
 
         next[t.name] = {
-          x: existingPos ? existingPos.x : x + xOffset,
-          y: existingPos ? existingPos.y : y,
+          x: existingPos ? existingPos.x : currentX + xOffset,
+          y: existingPos ? existingPos.y : currentY,
           width: widths[t.name],
           height
         };
 
-        y += height + GAP_Y;
+        currentY += height + gapY;
       });
+
+      currentX += colWidth + gapX;
     });
 
     setTablePositions(next);
@@ -288,36 +316,47 @@ export default function DiagramSection() {
     }
 
     if (!hasInteractedRef.current && (isFirstLoad || sizeChanged || isCompleteRefresh || isStructuralChange)) {
-      const margin = 40; // Increased margin for better padding
       const footerHeight = 45;
       const vals = Object.values(next);
       if (vals.length === 0) return;
 
-      // bounds
       const boundLeft = Math.min(...vals.map(p => p.x));
       const boundTop = Math.min(...vals.map(p => p.y));
       const boundRight = Math.max(...vals.map(p => p.x + p.width));
       const boundBottom = Math.max(...vals.map(p => p.y + p.height));
-      const boundsW = (boundRight - boundLeft) + margin * 2;
-      const boundsH = (boundBottom - boundTop) + margin * 2;
+
+      const contentW = boundRight - boundLeft;
+      const contentH = boundBottom - boundTop;
+
       const usableHeight = size.height - footerHeight;
-      // fit scale - Ensure everything fits in the viewport
+      const PADDING = 60; // Internal padding for fit calculation
+
+      // Calculate the scale needed to see everything
       let fitScale = Math.min(
         1,
-        size.width / (boundsW || 1),
-        usableHeight / (boundsH || 1)
+        size.width / (contentW + PADDING * 2 || 1),
+        usableHeight / (contentH + PADDING * 2 || 1)
       );
 
-      // If 5 or fewer tables, cap the maximum size to 0.85 so they don't look overly big
+      // If we distributed specifically for this size.width, and it fits, lock scale to 1
+      if (contentW + gapX * 1.5 >= size.width && contentW <= size.width + 10) {
+        fitScale = 1;
+      }
+
       if (tables.length <= 5) {
         fitScale = Math.min(fitScale, 0.85);
       }
 
       setZoom(fitScale);
-      // center inside usable area
+
+      // Robust centering:
+      // If fitScale is 1 and content was distributed across size.width, x should be 0.
+      const centerX = (size.width - contentW * fitScale) / 2;
+      const centerY = (usableHeight - contentH * fitScale) / 2;
+
       setPan({
-        x: (size.width - boundsW * fitScale) / 2 - boundLeft * fitScale + margin * fitScale,
-        y: (usableHeight - boundsH * fitScale) / 2 - boundTop * fitScale + margin * fitScale
+        x: centerX - boundLeft * fitScale,
+        y: centerY - boundTop * fitScale
       });
     }
   }, [schema, hasTables, size, currentHistoryId, isFinalized]);
@@ -458,15 +497,22 @@ export default function DiagramSection() {
     const ay = a.y + 44 + fi * 38 + 20;
     const by = b.y + 44 + ti * 38 + 20;
 
-    // Use the closest sides based on relative X position
-    const ax = a.x < b.x ? a.x + a.width : a.x;
-    const bx = a.x < b.x ? b.x : b.x + b.width;
+    // Force flow from Right Table [left side] to Left Table [right side]
+    const leftTable = a.x < b.x ? a : b;
+    const rightTable = a.x < b.x ? b : a;
+    const leftTableIsSource = a.x < b.x;
 
-    const d = Math.max(40, Math.abs(bx - ax) * 0.5);
-    const cp1x = a.x < b.x ? ax + d : ax - d;
-    const cp2x = a.x < b.x ? bx - d : bx + d;
+    const startX = rightTable.x;
+    const startY = leftTableIsSource ? by : ay;
 
-    return `M ${ax} ${ay} C ${cp1x} ${ay}, ${cp2x} ${by}, ${bx} ${by}`;
+    const endX = leftTable.x + leftTable.width;
+    const endY = leftTableIsSource ? ay : by;
+
+    const dx = Math.max(40, Math.abs(endX - startX) * 0.5);
+    const cp1x = startX - dx;
+    const cp2x = endX + dx;
+
+    return `M ${startX} ${startY} C ${cp1x} ${startY}, ${cp2x} ${endY}, ${endX} ${endY}`;
   };
 
   /* ---------------- FOR WELCOME SCHEMA ---------------- */
