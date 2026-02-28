@@ -242,8 +242,10 @@ const ChatBox = () => {
             throw new Error(errorMsg);
           }
           const data = await response.json();
+          console.log('[Gemini Response Data]', data);
           // Gemini returns response in data.candidates[0].content.parts[0].text
           aiResponse = data?.candidates?.[0]?.content?.parts?.[0]?.text || 'No response';
+          console.log('[Gemini Extracted Text]', aiResponse);
         } catch (err) {
           if (err.message.includes('Failed to fetch')) {
             aiResponse = 'Error: Cannot connect to backend server. ' +
