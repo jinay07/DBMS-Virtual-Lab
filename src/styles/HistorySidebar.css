@@ -1,28 +1,24 @@
 .history-sidebar {
   position: fixed;
   top: 0;
-  left: -320px;
-  /* Increased width to 320px */
+  left: 0;
   width: 320px;
-  /* Increased width to 320px */
   height: 100%;
-  /* Full height */
   padding-top: 63px;
-  /* Account for header height */
   background-color: #ffffff;
   border-right: 1px solid #e0e0e0;
-  transition: left 0.3s ease;
+  transform: translateX(-100%);
+  transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  will-change: transform;
   z-index: 99;
-  /* Below header z-index */
   display: flex;
   flex-direction: column;
   box-shadow: none;
-  /* Removed shadow */
   box-sizing: border-box;
 }
 
 .history-sidebar.visible {
-  left: 0;
+  transform: translateX(0);
 }
 
 .history-content {
@@ -33,6 +29,27 @@
   align-items: flex-start;
   overflow-y: auto;
   width: 100%;
+  scrollbar-width: thin;
+  scrollbar-color: #d1d1d1 transparent;
+}
+
+/* Custom scrollbar styling to match ChatBox */
+.history-content::-webkit-scrollbar {
+  width: 6px;
+  background: transparent;
+}
+
+.history-content::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.history-content::-webkit-scrollbar-thumb {
+  background: #d1d1d1;
+  border-radius: 3px;
+}
+
+.history-content::-webkit-scrollbar-thumb:hover {
+  background: #b8b8b8;
 }
 
 .history-header {
@@ -283,17 +300,17 @@
 @media (max-width: 1024px) {
   .history-sidebar {
     width: 100%;
-    left: -100%;
+    left: 0;
+    transform: translateX(-100%);
     top: 0;
     height: 100vh;
     padding-top: 63px;
-    /* Account for header */
     z-index: 100;
     box-shadow: 0 0 20px rgba(0, 0, 0, 0.3);
   }
 
   .history-sidebar.visible {
-    left: 0;
+    transform: translateX(0);
   }
 }
 
@@ -303,6 +320,18 @@
 [data-theme="dark"] .history-sidebar {
   background-color: #1a1a1a;
   border-right-color: #303030;
+}
+
+[data-theme="dark"] .history-content {
+  scrollbar-color: #3d3d3d transparent;
+}
+
+[data-theme="dark"] .history-content::-webkit-scrollbar-thumb {
+  background: #3d3d3d;
+}
+
+[data-theme="dark"] .history-content::-webkit-scrollbar-thumb:hover {
+  background: #4d4d4d;
 }
 
 [data-theme="dark"] .history-header {

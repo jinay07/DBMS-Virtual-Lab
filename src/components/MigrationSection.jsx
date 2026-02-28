@@ -38,7 +38,7 @@ export default function MigrationSection() {
       )}
       <div className="editor-wrapper">
         <Editor
-          height="100%"
+          height="calc(100% - 15px)"
           defaultLanguage="sql"
           value={value}
           theme={isDarkMode ? "dbms-dark" : "dbms-light"}

@@ -657,6 +657,7 @@
 }
 
 [data-theme="dark"] .table-header {
+  font-weight: 500;
   background: #303030;
 }
 
@@ -680,13 +681,15 @@
 [data-theme="dark"] .column-name {
   color: #f5f5f5;
   opacity: 1;
-  font-weight: 500;
+  font-weight: 400;
+  letter-spacing: 0.01em;
 }
 
 [data-theme="dark"] .column-type {
   color: #a3a3a3;
   opacity: 1;
   font-weight: 400;
+  letter-spacing: 0.01em;
 }
 
 [data-theme="dark"] .column-menu {

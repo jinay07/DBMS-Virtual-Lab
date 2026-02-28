@@ -54,8 +54,6 @@
 .editor-wrapper {
   flex: 1;
   min-height: 0;
-  padding-top: 15px;
-  background-color: #f8f8f8;
   overflow: hidden;
 }
 
@@ -91,5 +89,4 @@
 
 [data-theme="dark"] .editor-wrapper {
   background-color: #1a1a1a;
-  padding-top: 15px;
 }
