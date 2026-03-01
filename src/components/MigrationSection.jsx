@@ -10,10 +10,10 @@ export default function MigrationSection() {
   const { isDarkMode } = useTheme();
 
   const value = isFinalized && databaseCode
-    ? `-- Migration Finalized\n-- Database schema has been locked\n\n${databaseCode.trim()}`
+    ? `\n-- Migration Finalized\n-- Database schema has been locked\n\n${databaseCode.trim()}`
     : databaseCode
-      ? `-- Migrations will appear here as you chat with AI\n\n${databaseCode.trim()}`
-      : '-- Migrations will appear here as you chat with AI';
+      ? `\n-- Migrations will appear here as you chat with AI\n\n${databaseCode.trim()}`
+      : '\n-- Migrations will appear here as you chat with AI';
 
   function handleEditorWillMount(monaco) {
     defineMonacoThemes(monaco);

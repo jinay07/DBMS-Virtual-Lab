@@ -442,6 +442,73 @@ export default function DiagramSection() {
     };
   }, [zoom]);
 
+  /* ---------------- PINCH ZOOM ---------------- */
+  useEffect(() => {
+    let initialDistance = null;
+    let startZoom = 1;
+    let initialMid = null;
+
+    const onTouchStart = (e) => {
+      if (e.touches.length === 2 && hasTables) {
+        hasInteractedRef.current = true;
+        const dx = e.touches[0].clientX - e.touches[1].clientX;
+        const dy = e.touches[0].clientY - e.touches[1].clientY;
+        initialDistance = Math.hypot(dx, dy);
+        startZoom = zoom;
+
+        if (containerRef.current) {
+          const rect = containerRef.current.getBoundingClientRect();
+          initialMid = {
+            x: ((e.touches[0].clientX + e.touches[1].clientX) / 2) - rect.left,
+            y: ((e.touches[0].clientY + e.touches[1].clientY) / 2) - rect.top
+          };
+        }
+      }
+    };
+
+    const onTouchMove = (e) => {
+      if (e.touches.length === 2 && initialDistance && initialMid && hasTables) {
+        e.preventDefault();
+        const dx = e.touches[0].clientX - e.touches[1].clientX;
+        const dy = e.touches[0].clientY - e.touches[1].clientY;
+        const dist = Math.hypot(dx, dy);
+
+        const nextZoom = Math.min(2.5, Math.max(0.2, startZoom * (dist / initialDistance)));
+
+        const wx = (initialMid.x - pan.x) / startZoom;
+        const wy = (initialMid.y - pan.y) / startZoom;
+
+        setZoom(nextZoom);
+        setPan({
+          x: initialMid.x - wx * nextZoom,
+          y: initialMid.y - wy * nextZoom
+        });
+      }
+    };
+
+    const onTouchEnd = (e) => {
+      if (e.touches.length < 2) {
+        initialDistance = null;
+      }
+    };
+
+    const el = containerRef.current;
+    if (el) {
+      el.addEventListener('touchstart', onTouchStart, { passive: false });
+      el.addEventListener('touchmove', onTouchMove, { passive: false });
+      el.addEventListener('touchend', onTouchEnd);
+      el.addEventListener('touchcancel', onTouchEnd);
+    }
+    return () => {
+      if (el) {
+        el.removeEventListener('touchstart', onTouchStart);
+        el.removeEventListener('touchmove', onTouchMove);
+        el.removeEventListener('touchend', onTouchEnd);
+        el.removeEventListener('touchcancel', onTouchEnd);
+      }
+    };
+  }, [hasTables, zoom, pan]);
+
   /* ---------------- ZOOM ---------------- */
   const onWheel = (e) => {
     if (!hasTables) return;

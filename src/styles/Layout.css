@@ -91,9 +91,15 @@
         display: none;
     }
 
-    .layout[data-mobile-tab="diagram"] .left-panel,
-    .layout[data-mobile-tab="migration"] .left-panel,
-    .layout[data-mobile-tab="query"] .left-panel {
+    .layout:not(.sidebar-visible)[data-mobile-tab="diagram"] .left-panel,
+    .layout:not(.sidebar-visible)[data-mobile-tab="migration"] .left-panel,
+    .layout:not(.sidebar-visible)[data-mobile-tab="query"] .left-panel {
+        display: none;
+    }
+
+    .layout.sidebar-visible[data-mobile-tab="diagram"] .left-panel .panel-content,
+    .layout.sidebar-visible[data-mobile-tab="migration"] .left-panel .panel-content,
+    .layout.sidebar-visible[data-mobile-tab="query"] .left-panel .panel-content {
         display: none;
     }
 }

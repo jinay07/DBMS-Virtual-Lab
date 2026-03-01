@@ -168,24 +168,11 @@ const Home = () => {
             <div className="sql-window">
               <div className="sql-header">
                 <div className="sql-dots">
-                  <div
-                    className="sql-dot"
-                    onClick={() => setActiveSQLColor('red')}
-                  ></div>
-                  <div
-                    className="sql-dot"
-                    onClick={() => setActiveSQLColor('yellow')}
-                  ></div>
-                  <div
-                    className="sql-dot"
-                    onClick={() => setActiveSQLColor('green')}
-                  ></div>
+                  <div className="sql-dot" onClick={() => setActiveSQLColor('red')} style={{ backgroundColor: '#ff5f56' }}></div>
+                  <div className="sql-dot" onClick={() => setActiveSQLColor('yellow')} style={{ backgroundColor: '#ffbd2e' }}></div>
+                  <div className="sql-dot" onClick={() => setActiveSQLColor('green')} style={{ backgroundColor: '#27c93f' }}></div>
                 </div>
                 <div className="sql-label">SQL Terminal</div>
-                <div className="sql-actions">
-                  <span className="sql-action">⚙</span>
-                  <span className="sql-action">⌘</span>
-                </div>
               </div>
               <div className="sql-code">
                 <div className="line-numbers">
