@@ -8,7 +8,6 @@
   background-color: #ffffff;
   position: relative;
   transition: transform 0.3s ease, margin-left 0.3s ease;
-  overflow: hidden;
 }
 
 .sidebar-visible .left-panel {

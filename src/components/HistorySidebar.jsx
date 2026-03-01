@@ -100,6 +100,7 @@ const HistorySidebar = () => {
                     e.stopPropagation();
                     if (editingId !== item.id) {
                       loadHistoryItem(item.id);
+                      window.dispatchEvent(new CustomEvent('switchMobileTab', { detail: 'chat' }));
                       closeSidebar();
                     }
                   }}

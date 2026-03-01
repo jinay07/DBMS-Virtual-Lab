@@ -13,8 +13,8 @@
   z-index: 99;
   display: flex;
   flex-direction: column;
-  box-shadow: none;
   box-sizing: border-box;
+  pointer-events: auto;
 }
 
 .history-sidebar.visible {
@@ -24,6 +24,7 @@
 .history-content {
   padding: 0;
   flex-grow: 1;
+  min-height: 0;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -309,9 +310,9 @@
     width: 100%;
     left: 0;
     transform: translateX(-100%);
-    top: 0;
-    height: 100vh;
-    padding-top: 63px;
+    top: 50px;
+    height: calc(100dvh - 50px);
+    padding-top: 0;
     z-index: 100;
     box-shadow: 0 0 20px rgba(0, 0, 0, 0.3);
   }

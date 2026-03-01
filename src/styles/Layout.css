@@ -83,41 +83,42 @@
     }
 
     .panels-container {
-        height: calc(100vh - 63px - 55px);
         flex-direction: column;
+        height: auto;
     }
 
-    .layout[data-mobile-tab="chat"] .right-panel {
-        display: none;
-    }
-
-    /* Hide left panel (chat) when on other tabs AND sidebar is NOT open */
-    .layout:not(.sidebar-visible)[data-mobile-tab="diagram"] .left-panel,
-    .layout:not(.sidebar-visible)[data-mobile-tab="migration"] .left-panel,
-    .layout:not(.sidebar-visible)[data-mobile-tab="query"] .left-panel {
-        display: none;
-    }
-
-    /* When sidebar IS open on non-chat tabs, show left-panel but hide its chat content */
-    .layout.sidebar-visible[data-mobile-tab="diagram"] .left-panel,
-    .layout.sidebar-visible[data-mobile-tab="migration"] .left-panel,
-    .layout.sidebar-visible[data-mobile-tab="query"] .left-panel {
-        position: fixed;
+    .left-panel {
+        position: absolute;
+        width: 100%;
+        height: 100%;
         top: 0;
         left: 0;
-        width: 100%;
-        height: 100vh;
         z-index: 99;
+        pointer-events: none;
+        background: transparent !important;
+        border: none !important;
+        margin-left: 0 !important;
     }
 
-    .layout.sidebar-visible[data-mobile-tab="diagram"] .left-panel .panel-content,
-    .layout.sidebar-visible[data-mobile-tab="migration"] .left-panel .panel-content,
-    .layout.sidebar-visible[data-mobile-tab="query"] .left-panel .panel-content {
+    .panel-content {
+        background-color: #ffffff;
+        pointer-events: auto;
+        height: 100%;
+        width: 100%;
+    }
+
+    [data-theme="dark"] .panel-content {
+        background-color: #1a1a1a;
+    }
+
+    /* Only show chat when on chat tab */
+    .layout:not([data-mobile-tab="chat"]) .panel-content {
         display: none;
     }
 
     /* Right panel should take full height on mobile */
     .right-panel {
+        width: 100%;
         height: 100% !important;
     }
 

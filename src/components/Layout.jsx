@@ -17,6 +17,12 @@ const Layout = () => {
     document.body.setAttribute('data-theme', isDarkMode ? 'dark' : 'light');
   }, [isDarkMode]);
 
+  useEffect(() => {
+    const handleSwitch = (e) => handleMobileTabClick(e.detail);
+    window.addEventListener('switchMobileTab', handleSwitch);
+    return () => window.removeEventListener('switchMobileTab', handleSwitch);
+  }, []);
+
   const handleMobileTabClick = (tab) => {
     setMobileTab(tab);
     // Sync with RightPanel's activeTab when switching to diagram/migration/query
