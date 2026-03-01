@@ -443,52 +443,75 @@ export default function DiagramSection() {
   }, [zoom]);
 
   /* ---------------- PINCH ZOOM ---------------- */
+  const zoomRef = useRef(zoom);
+  const panRef = useRef(pan);
+  useEffect(() => { zoomRef.current = zoom; }, [zoom]);
+  useEffect(() => { panRef.current = pan; }, [pan]);
+
   useEffect(() => {
     let initialDistance = null;
-    let startZoom = 1;
-    let initialMid = null;
+    let initialZoom = 1;
+    let initialPan = { x: 0, y: 0 };
+    let lastMid = null;
+
+    const getDistance = (t) => {
+      const dx = t[0].clientX - t[1].clientX;
+      const dy = t[0].clientY - t[1].clientY;
+      return Math.hypot(dx, dy);
+    };
+
+    const getMid = (t, rect) => ({
+      x: ((t[0].clientX + t[1].clientX) / 2) - rect.left,
+      y: ((t[0].clientY + t[1].clientY) / 2) - rect.top
+    });
 
     const onTouchStart = (e) => {
       if (e.touches.length === 2 && hasTables) {
+        e.preventDefault();
         hasInteractedRef.current = true;
-        const dx = e.touches[0].clientX - e.touches[1].clientX;
-        const dy = e.touches[0].clientY - e.touches[1].clientY;
-        initialDistance = Math.hypot(dx, dy);
-        startZoom = zoom;
-
+        initialDistance = getDistance(e.touches);
+        initialZoom = zoomRef.current;
+        initialPan = { ...panRef.current };
         if (containerRef.current) {
           const rect = containerRef.current.getBoundingClientRect();
-          initialMid = {
-            x: ((e.touches[0].clientX + e.touches[1].clientX) / 2) - rect.left,
-            y: ((e.touches[0].clientY + e.touches[1].clientY) / 2) - rect.top
-          };
+          lastMid = getMid(e.touches, rect);
         }
       }
     };
 
     const onTouchMove = (e) => {
-      if (e.touches.length === 2 && initialDistance && initialMid && hasTables) {
+      if (e.touches.length === 2 && initialDistance && lastMid && hasTables) {
         e.preventDefault();
-        const dx = e.touches[0].clientX - e.touches[1].clientX;
-        const dy = e.touches[0].clientY - e.touches[1].clientY;
-        const dist = Math.hypot(dx, dy);
+        const dist = getDistance(e.touches);
+        const rect = containerRef.current.getBoundingClientRect();
+        const currentMid = getMid(e.touches, rect);
 
-        const nextZoom = Math.min(2.5, Math.max(0.2, startZoom * (dist / initialDistance)));
+        // Compute new zoom based on ratio from initial
+        const scale = dist / initialDistance;
+        const nextZoom = Math.min(2.5, Math.max(0.2, initialZoom * scale));
 
-        const wx = (initialMid.x - pan.x) / startZoom;
-        const wy = (initialMid.y - pan.y) / startZoom;
+        // Zoom around the initial midpoint
+        const wx = (lastMid.x - initialPan.x) / initialZoom;
+        const wy = (lastMid.y - initialPan.y) / initialZoom;
+
+        // Pan offset for finger movement (translation)
+        const panDx = currentMid.x - lastMid.x;
+        const panDy = currentMid.y - lastMid.y;
+
+        const newPan = {
+          x: lastMid.x - wx * nextZoom + panDx,
+          y: lastMid.y - wy * nextZoom + panDy
+        };
 
         setZoom(nextZoom);
-        setPan({
-          x: initialMid.x - wx * nextZoom,
-          y: initialMid.y - wy * nextZoom
-        });
+        setPan(newPan);
       }
     };
 
     const onTouchEnd = (e) => {
       if (e.touches.length < 2) {
         initialDistance = null;
+        lastMid = null;
       }
     };
 
@@ -507,7 +530,7 @@ export default function DiagramSection() {
         el.removeEventListener('touchcancel', onTouchEnd);
       }
     };
-  }, [hasTables, zoom, pan]);
+  }, [hasTables]);
 
   /* ---------------- ZOOM ---------------- */
   const onWheel = (e) => {

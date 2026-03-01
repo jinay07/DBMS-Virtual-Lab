@@ -91,16 +91,41 @@
         display: none;
     }
 
+    /* Hide left panel (chat) when on other tabs AND sidebar is NOT open */
     .layout:not(.sidebar-visible)[data-mobile-tab="diagram"] .left-panel,
     .layout:not(.sidebar-visible)[data-mobile-tab="migration"] .left-panel,
     .layout:not(.sidebar-visible)[data-mobile-tab="query"] .left-panel {
         display: none;
     }
 
+    /* When sidebar IS open on non-chat tabs, show left-panel but hide its chat content */
+    .layout.sidebar-visible[data-mobile-tab="diagram"] .left-panel,
+    .layout.sidebar-visible[data-mobile-tab="migration"] .left-panel,
+    .layout.sidebar-visible[data-mobile-tab="query"] .left-panel {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100vh;
+        z-index: 99;
+    }
+
     .layout.sidebar-visible[data-mobile-tab="diagram"] .left-panel .panel-content,
     .layout.sidebar-visible[data-mobile-tab="migration"] .left-panel .panel-content,
     .layout.sidebar-visible[data-mobile-tab="query"] .left-panel .panel-content {
         display: none;
+    }
+
+    /* Right panel should take full height on mobile */
+    .right-panel {
+        height: 100% !important;
+    }
+
+    /* Sidebar overlay covers full screen on mobile */
+    .sidebar-overlay {
+        top: 0;
+        left: 0;
+        z-index: 98;
     }
 }
 

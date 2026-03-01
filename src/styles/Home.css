@@ -1247,6 +1247,7 @@ h1 {
 footer {
   background: rgba(255, 255, 255, 0.95);
   padding: 2rem 5%;
+  padding-bottom: calc(2rem + env(safe-area-inset-bottom, 0px));
   text-align: center;
   color: #5a6c7d;
   margin-top: 4rem;
@@ -1275,12 +1276,15 @@ footer {
   }
 
   .cta-buttons {
-    flex-direction: column;
-    width: 100%;
+    flex-direction: row;
+    width: auto;
+    justify-content: center;
   }
 
   .btn {
-    width: 100%;
+    width: auto;
+    padding: 0.75rem 1.5rem;
+    font-size: 0.95rem;
   }
 
   .section-subtitle {
@@ -1362,6 +1366,11 @@ footer {
   .hero {
     min-height: 70vh;
     padding: 2rem 5%;
+  }
+
+  .btn {
+    padding: 0.65rem 1.2rem;
+    font-size: 0.9rem;
   }
 
   .sql-preview-section {
