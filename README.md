@@ -1,70 +1,170 @@
-# Getting Started with Create React App
+🧬 **DBMS Virtual Lab**
 
-This project was bootstrapped with [Create React App](https://github.com/facebook/create-react-app).
+DBMS Virtual Lab is an AI-powered, interactive playground designed for students and developers to master relational database management systems. By blending natural language processing with dynamic visualizations, it transforms the complex process of database design and querying into an intuitive, hands-on experience.
 
-## Available Scripts
+---
 
-In the project directory, you can run:
+## ✨ Core Features (The Lab Experience)
 
-### `npm start`
+### 🤖 1. AI-Driven Schema Architect
 
-Runs the app in the development mode.\
-Open [http://localhost:3000](http://localhost:3000) to view it in your browser.
+Powered by Google’s Gemini AI, the Lab allows users to build entire databases using plain English.
 
-The page will reload when you make changes.\
-You may also see any lint errors in the console.
+* **Natural Language to DDL**
 
-### `npm test`
+  * Describe your project (e.g., "A Slack-like messaging app with channels and direct messages").
+  * The AI instantly generates compliant MySQL `CREATE TABLE` and `FOREIGN KEY` statements.
 
-Launches the test runner in the interactive watch mode.\
-See the section about [running tests](https://facebook.github.io/create-react-app/docs/running-tests) for more information.
+* **Iterative Design**
 
-### `npm run build`
+  * Refine your schema through conversation.
+  * Ask the AI to:
 
-Builds the app for production to the `build` folder.\
-It correctly bundles React in production mode and optimizes the build for the best performance.
+    * "Add a status column to the users table."
+    * "Create a many-to-many relationship between students and courses."
+  * The system automatically handles the SQL logic and updates the schema.
 
-The build is minified and the filenames include the hashes.\
-Your app is ready to be deployed!
+---
 
-See the section about [deployment](https://facebook.github.io/create-react-app/docs/deployment) for more information.
+### 🗺️ 2. Live Visual ER Diagrams
 
-### `npm run eject`
+The Lab features a high-performance, interactive design canvas that visualizes your database in real-time.
 
-**Note: this is a one-way operation. Once you `eject`, you can't go back!**
+* **Topological Auto-Layout**
 
-If you aren't satisfied with the build tool and configuration choices, you can `eject` at any time. This command will remove the single build dependency from your project.
+  * Automatically organizes tables.
+  * Draws relationship connectors.
+  * Keeps complex schemas clean and readable.
 
-Instead, it will copy all the configuration files and the transitive dependencies (webpack, Babel, ESLint, etc) right into your project so you have full control over them. All of the commands except `eject` will still work, but they will point to the copied scripts so you can tweak them. At this point you're on your own.
+* **Direct Canvas Editing**
 
-You don't have to ever use `eject`. The curated feature set is suitable for small and middle deployments, and you shouldn't feel obligated to use this feature. However we understand that this tool wouldn't be useful if you couldn't customize it when you are ready for it.
+  * Interact directly with the ER diagram.
+  * You can:
 
-## Learn More
+    * Rename columns
+    * Toggle constraints (`UNIQUE`, `NOT NULL`, `PRIMARY KEY`)
+    * Drop fields using a context menu
+  * Changes stay synchronized with the AI and SQL code.
 
-You can learn more in the [Create React App documentation](https://facebook.github.io/create-react-app/docs/getting-started).
+* **Fluid UI**
 
-To learn React, check out the [React documentation](https://reactjs.org/).
+  * Supports:
 
-### Code Splitting
+    * Panning
+    * Zooming
+    * Dragging tables
+  * Includes smooth animations for a premium desktop-like experience.
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/code-splitting](https://facebook.github.io/create-react-app/docs/code-splitting)
+---
 
-### Analyzing the Bundle Size
+### 💻 3. Intelligent SQL & Migration Engine
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size](https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size)
+The application features a unique **Two-Mode System** to simulate professional database lifecycles.
 
-### Making a Progressive Web App
+* **Schema Design Mode**
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app](https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app)
+  * Focus on building and evolving the database structure.
+  * The system:
 
-### Advanced Configuration
+    * Validates SQL syntax
+    * Tracks schema changes in real-time
+    * Uses a custom-built SQL execution engine.
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/advanced-configuration](https://facebook.github.io/create-react-app/docs/advanced-configuration)
+* **Finalized Query Mode**
 
-### Deployment
+  * Once the schema is ready, switch to Query Mode.
+  * Ask AI questions like:
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/deployment](https://facebook.github.io/create-react-app/docs/deployment)
+    * "Show me the top 5 students by grade."
+  * The system generates:
 
-### `npm run build` fails to minify
+    * `SELECT`
+    * `JOIN`
+    * `WHERE`
+      queries automatically.
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify](https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify)
+---
+
+### 📜 4. Persistent Session History
+
+Never lose track of your work.
+
+* The **History Sidebar** allows you to:
+
+  * Save multiple database projects.
+  * Revisit past designs.
+  * Review previous chat logs.
+  * Restore different database states with a single click.
+
+---
+
+### 🌗 5. Professional-Grade UX/UI
+
+A modern interface designed for comfortable long study sessions.
+
+* **Dark Mode Support**
+
+  * Sleek modern interface.
+  * Curated color palette.
+  * Inter typography optimized for readability.
+
+* **Fully Responsive**
+
+  * Works smoothly on:
+
+    * Desktop
+    * Tablets
+    * Mobile devices
+  * Dedicated mobile navigation ensures seamless learning anywhere.
+
+---
+
+## 🛠️ Technical Stack
+
+* **Frontend**
+
+  * React
+  * Context API for state management
+  * React Hooks for complex UI logic
+
+* **AI Integration**
+
+  * Seamless connection to **Google Gemini API**
+  * Uses a secure backend proxy.
+
+* **SQL Logic**
+
+  * Custom-built **SQLExecutor**
+  * In-memory schema tracking
+  * SQL validation using **node-sql-parser**
+
+* **Styling**
+
+  * Vanilla CSS
+  * Modern design approach including:
+
+    * Glassmorphism
+    * Responsive layouts
+    * Clean aesthetic UI
+
+---
+
+## 🚀 How It Works
+
+* **Speak**
+
+  * Describe your database requirements to the AI.
+
+* **Visualize**
+
+  * Instantly view the generated ER diagram and SQL.
+
+* **Refine**
+
+  * Modify the schema through chat or directly on the diagram.
+
+* **Finalize**
+
+  * Switch to Query Mode and test your database with real-world questions.
+
+
