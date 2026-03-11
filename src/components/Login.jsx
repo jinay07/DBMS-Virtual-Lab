@@ -25,6 +25,7 @@ const Login = () => {
         name: false
     });
     const [isSubmitting, setIsSubmitting] = useState(false);
+    const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
     const { login, signup, loginWithGoogle, user, showNotification, resetPassword } = useAuth();
 
@@ -186,6 +187,10 @@ const Login = () => {
         setTouched({ email: false, password: false, name: false });
     };
 
+    const toggleMobileMenu = () => {
+        setIsMobileMenuOpen(!isMobileMenuOpen);
+    };
+
     const handleForgotPassword = async (e) => {
         if (e) e.preventDefault();
 
@@ -230,6 +235,13 @@ const Login = () => {
                             <img src={logo} alt="KJSIEIT Logo" />
                         </Link>
                     </div>
+
+                    <div className="hamburger" onClick={toggleMobileMenu}>
+                        <span className={isMobileMenuOpen ? 'active' : ''}></span>
+                        <span className={isMobileMenuOpen ? 'active' : ''}></span>
+                        <span className={isMobileMenuOpen ? 'active' : ''}></span>
+                    </div>
+
                     <div className="desktop-nav">
                         <ul className="nav-links">
                             <li><Link to="/">Home</Link></li>
@@ -239,6 +251,18 @@ const Login = () => {
                     </div>
                 </nav>
             </header>
+
+            <div className={`mobile-menu-overlay ${isMobileMenuOpen ? 'active' : ''}`}>
+                <div className="mobile-menu-close" onClick={toggleMobileMenu}>
+                    <span></span>
+                    <span></span>
+                </div>
+                <ul className="mobile-menu-links">
+                    <li><Link to="/" onClick={toggleMobileMenu}>Home</Link></li>
+                    <li><Link to="/about" onClick={toggleMobileMenu}>About</Link></li>
+                    <li><Link to="/login" onClick={toggleMobileMenu}>Login</Link></li>
+                </ul>
+            </div>
 
             {/* Main Content (Hero) */}
             <main className="auth-content">

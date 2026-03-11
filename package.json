@@ -53,7 +53,7 @@
       "last 1 safari version"
     ]
   },
-  "description": "This project was bootstrapped with [Create React App](https://github.com/facebook/create-react-app).",
+  "description": "DBMS Virtual Lab - An AI-powered interactive DBMS playground that converts natural language into SQL schemas and visual ER diagrams, enabling users to design, visualize, and query databases in real time.",
   "main": "index.js",
   "keywords": [],
   "author": "",
