@@ -10,10 +10,10 @@ export default function MigrationSection() {
   const { isDarkMode } = useTheme();
 
   const value = isFinalized && databaseCode
-    ? `\n-- Migration Finalized\n-- Database schema has been locked\n\n${databaseCode.trim()}`
+    ? `-- Migration Finalized\n-- Database schema has been locked\n\n${databaseCode.trim()}`
     : databaseCode
-      ? `\n-- Migrations will appear here as you chat with AI\n\n${databaseCode.trim()}`
-      : '\n-- Migrations will appear here as you chat with AI';
+      ? `-- Migrations will appear here as you chat with AI\n\n${databaseCode.trim()}`
+      : '-- Migrations will appear here as you chat with AI';
 
   function handleEditorWillMount(monaco) {
     defineMonacoThemes(monaco);
@@ -36,7 +36,7 @@ export default function MigrationSection() {
           </div>
         </div>
       )}
-      <div className="editor-wrapper">
+      <div className="editor-wrapper" style={{ paddingTop: '15px' }}>
         <Editor
           height="calc(100% - 15px)"
           defaultLanguage="sql"
@@ -64,7 +64,7 @@ export default function MigrationSection() {
             fontFamily: "'Fira Code', 'Monaco', 'Menlo', 'Courier New', monospace",
             lineNumbers: 'on',
             renderLineHighlight: 'line',
-            scrollBeyondLastLine: true,
+            scrollBeyondLastLine: true
           }}
         />
       </div>

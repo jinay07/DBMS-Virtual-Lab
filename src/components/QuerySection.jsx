@@ -92,7 +92,7 @@ export default function QuerySection() {
             fontFamily: "'Fira Code', 'Monaco', 'Menlo', 'Courier New', monospace",
             lineNumbers: 'on',
             renderLineHighlight: 'line',
-            scrollBeyondLastLine: true,
+            scrollBeyondLastLine: true
           }}
         />
       </div>
