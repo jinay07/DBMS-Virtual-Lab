@@ -27,6 +27,12 @@ export const AuthProvider = ({ children }) => {
     useEffect(() => {
         const unsubscribe = onAuthStateChanged(auth, (firebaseUser) => {
             if (firebaseUser) {
+                if (firebaseUser.email && !firebaseUser.email.endsWith('@somaiya.edu')) {
+                    setUser(null);
+                    setLoading(false);
+                    return;
+                }
+
                 // Update API key encryption context for this user
                 updateUserContext(firebaseUser.uid);
 
