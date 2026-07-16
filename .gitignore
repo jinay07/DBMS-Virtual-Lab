@@ -34,8 +34,8 @@ DBMS-Virtual-Lab.txt
 *.ico
 *.bmp
 *.tiff
-sarita-ambadekar.jpeg
-kavita-bhate.jpeg
+!sarita-ambadekar.jpeg
+!kavita-bhate.jpeg
 
 npm-debug.log*
 yarn-debug.log*
