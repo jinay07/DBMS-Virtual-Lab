@@ -108,6 +108,7 @@ export const AuthProvider = ({ children }) => {
     const logout = async () => {
         clearUserContext(); // Clear API key encryption context
         await signOut(auth);
+        setUser(null); // Clear guest/mock state
 
         // Reset theme to light mode on logout
         document.documentElement.setAttribute('data-theme', 'light');
@@ -165,12 +166,29 @@ export const AuthProvider = ({ children }) => {
         return await sendPasswordResetEmail(auth, email);
     };
 
+    const loginAsGuest = async () => {
+        // Mock a guest user to bypass Firebase Anonymous Auth if not enabled
+        const guestUser = {
+            uid: 'guest-' + Math.random().toString(36).substr(2, 9),
+            email: null,
+            name: 'Guest User',
+            displayName: 'Guest User',
+            isGuest: true
+        };
+        
+        // Update local state immediately with the guest profile
+        setUser(guestUser);
+
+        return guestUser;
+    };
+
     const value = React.useMemo(() => ({
         user,
         signup,
         login,
         logout,
         loginWithGoogle,
+        loginAsGuest,
         resetPassword,
         loading,
         notification,

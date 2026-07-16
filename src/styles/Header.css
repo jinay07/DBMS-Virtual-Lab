@@ -52,6 +52,21 @@
   background-color: transparent;
 }
 
+.feedback-nav-btn {
+  width: auto;
+  padding: 0 15px;
+  gap: 8px;
+  font-weight: 500;
+  font-size: 14px;
+  border-radius: 20px;
+  color: #666;
+  transition: color 0.2s ease, background-color 0.2s ease;
+}
+
+.feedback-nav-btn:hover {
+  color: #333;
+}
+
 .new-chat-btn {
   position: relative;
 }
@@ -344,6 +359,14 @@
 
 [data-theme="dark"] .header-btn:hover svg {
   stroke: #ffffff;
+}
+
+[data-theme="dark"] .feedback-nav-btn {
+  color: #999;
+}
+
+[data-theme="dark"] .feedback-nav-btn:hover {
+  color: #ffffff;
 }
 
 /* Dark mode logout modal */

@@ -27,7 +27,7 @@ const Login = () => {
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
-    const { login, signup, loginWithGoogle, user, showNotification, resetPassword } = useAuth();
+    const { login, signup, loginWithGoogle, loginAsGuest, user, showNotification, resetPassword } = useAuth();
 
     const navigate = useNavigate();
 
@@ -168,6 +168,20 @@ const Login = () => {
             await loginWithGoogle();
             showNotification('Google authentication successful!', 'success', true);
             navigate('/');
+        } catch (error) {
+            setErrors(prev => ({ ...prev, auth: error.message }));
+        } finally {
+            setIsSubmitting(false);
+        }
+    };
+
+    const handleGuestLogin = async () => {
+        setErrors(prev => ({ ...prev, auth: '' }));
+        setIsSubmitting(true);
+        try {
+            await loginAsGuest();
+            showNotification('Logged in as Guest!', 'success', true);
+            navigate('/layout'); // Direct guest to virtual lab directly
         } catch (error) {
             setErrors(prev => ({ ...prev, auth: error.message }));
         } finally {
@@ -486,6 +500,21 @@ const Login = () => {
                                     <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" />
                                 </svg>
                                 {isSubmitting ? 'Processing...' : `Sign ${isLogin ? 'in' : 'up'} with Google`}
+                            </button>
+
+                            {/* Guest Sign In */}
+                            <button
+                                type="button"
+                                className="guest-btn"
+                                onClick={handleGuestLogin}
+                                disabled={isSubmitting}
+                                style={{ marginTop: '10px' }}
+                            >
+                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                    <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                                    <circle cx="12" cy="7" r="4"></circle>
+                                </svg>
+                                Continue as Guest
                             </button>
 
                             {/* Toggle Auth Mode */}

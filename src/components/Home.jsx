@@ -3,6 +3,8 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import '../styles/Home.css';
 import logo from '../kjsieit-logo.svg';
+import saritaImg from '../sarita-ambadekar.jpeg';
+import kavitaImg from '../kavita-bhate.jpeg';
 
 const sqlExamples = [
   'CREATE TABLE students (id INT, name VARCHAR(100), age INT);',
@@ -347,7 +349,14 @@ const Home = () => {
         <div className="mentors-grid">
           <div className="mentor-card">
             <div className="mentor-image-wrapper">
-              <img src="https://placehold.co/150" alt="Mentor 1" className="mentor-image" />
+              <img 
+                src={saritaImg} 
+                alt="Dr. Sarita Ambadekar" 
+                className="mentor-image" 
+                onContextMenu={(e) => e.preventDefault()}
+                onDragStart={(e) => e.preventDefault()}
+                style={{ userSelect: 'none', WebkitUserDrag: 'none', pointerEvents: 'none' }}
+              />
             </div>
             <h3 className="mentor-name">Dr. Sarita Ambadekar</h3>
             <p className="mentor-role">Head of Department</p>
@@ -368,9 +377,16 @@ const Home = () => {
 
           <div className="mentor-card">
             <div className="mentor-image-wrapper">
-              <img src="https://placehold.co/150" alt="Mentor 2" className="mentor-image" />
+              <img 
+                src={kavitaImg} 
+                alt="Dr. Kavita Bhate" 
+                className="mentor-image" 
+                onContextMenu={(e) => e.preventDefault()}
+                onDragStart={(e) => e.preventDefault()}
+                style={{ userSelect: 'none', WebkitUserDrag: 'none', pointerEvents: 'none' }}
+              />
             </div>
-            <h3 className="mentor-name">Prof. Kavita Bhate</h3>
+            <h3 className="mentor-name">Dr. Kavita Bhate</h3>
             <p className="mentor-role">Project Coordinator</p>
             <p className="mentor-description">Expert in teaching database systems and SQL programming.</p>
             <div className="mentor-social">

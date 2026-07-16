@@ -9,6 +9,7 @@ import './App.css';
 import Home from './components/Home';
 import About from './components/About';
 import Login from './components/Login';
+import Feedback from './components/Feedback';
 
 function App() {
   return (
@@ -23,6 +24,7 @@ function App() {
                   <Route path="/layout" element={<Layout />} />
                   <Route path="/about" element={<About />} />
                   <Route path="/login" element={<Login />} />
+                  <Route path="/feedback" element={<Feedback />} />
                 </Routes>
               </ThemeProvider>
             </DatabaseProvider>
