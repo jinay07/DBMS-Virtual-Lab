@@ -68,10 +68,6 @@ const Header = () => {
         </svg>
       </button>
 
-      {sessionName && (
-        <span className="header-session-name">{sessionName}</span>
-      )}
-
       <button
         className="header-btn feedback-nav-btn"
         onClick={() => navigate('/feedback')}
@@ -82,6 +78,10 @@ const Header = () => {
         </svg>
         Feedback
       </button>
+
+      {sessionName && (
+        <span className="header-session-name">{sessionName}</span>
+      )}
 
       <button
         className="header-btn theme-btn"
