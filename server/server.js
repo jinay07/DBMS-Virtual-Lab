@@ -9,10 +9,14 @@ const PORT = process.env.PORT || 5000;
 
 // Security middleware
 app.use(helmet());
+const allowedOrigins = process.env.CORS_ORIGIN
+  ? process.env.CORS_ORIGIN.split(',').map((o) => o.trim()).filter(Boolean)
+  : process.env.NODE_ENV === 'production'
+    ? ['https://dbms-virtual-lab-mu.vercel.app']
+    : ['http://localhost:3000', 'http://127.0.0.1:3000'];
+
 app.use(cors({
-  origin: process.env.NODE_ENV === 'production'
-    ? ['https://yourdomain.com'] // Update with your production domain
-    : ['http://localhost:3000', 'http://127.0.0.1:3000']
+  origin: allowedOrigins
 }));
 app.use(express.json({ limit: '10mb' }));
 
@@ -42,13 +46,14 @@ app.post('/api/gemini', async (req, res) => {
       return res.status(400).json({ error: 'API key is required' });
     }
 
-    // Call Gemini API with user-provided key
+    // Call Gemini API with user-provided key via header (keeps key out of URLs/logs)
     const response = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`,
+      'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent',
       {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
+          'x-goog-api-key': apiKey,
         },
         body: JSON.stringify({
           contents: [{

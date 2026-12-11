@@ -1,0 +1,36 @@
+title = "DBMS Virtual Lab Secret Scanning Config"
+
+[extend]
+useDefault = true
+
+[[rules]]
+id = "google-service-account-json"
+description = "Google Cloud / Firebase Admin SDK Service Account JSON"
+regex = '''"type"\s*:\s*"service_account"'''
+
+[[rules]]
+id = "google-oauth-client-secret"
+description = "Google OAuth 2.0 Client Secret"
+regex = '''GOCSPX-[0-9A-Za-z\-_]{20,}'''
+
+[[rules]]
+id = "private-key-header"
+description = "PEM Private Key Header"
+regex = '''-----BEGIN ([A-Z0-9 ]+)?PRIVATE KEY-----'''
+
+[[rules]]
+id = "google-api-key"
+description = "Google API Key (AIza...)"
+regex = '''AIza[0-9A-Za-z\-_]{35}'''
+
+[allowlist]
+description = "Allow example environment templates"
+paths = [
+  '''^\.gitleaks\.toml$''',
+  '''^\.env\.example$''',
+  '''^server/\.env\.example$''',
+]
+regexes = [
+  '''your_google_oauth_client_secret_here''',
+  '''your_firebase_api_key_here''',
+]
